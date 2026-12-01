@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import { Board } from './Board'
 import { Chat } from './Chat'
 
-function useMedia(query: string): boolean {
+export function useMedia(query: string): boolean {
 	const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
 	useEffect(() => {
 		const mq = window.matchMedia(query)

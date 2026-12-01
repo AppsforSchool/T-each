@@ -5,6 +5,7 @@ import { callAction, iceServers } from './calls'
 import { uploadImage, uploadSessionImage } from './images'
 import { sendMessage } from './messages'
 import { pushConfig } from './push'
+import { createRoom, deleteRoom, issueRoomBoardToken, leaveRoom, respondToInvite, sendRoomMessage, uploadRoomImage } from './rooms'
 import { createSession } from './sessions'
 import { sessionAction } from './transitions'
 
@@ -62,6 +63,13 @@ const router = AutoRouter<IRequest, [env: Env, ctx: ExecutionContext]>({
 	},
 })
 	.post('/api/images', authed(uploadImage))
+	.post('/api/rooms', authed(createRoom))
+	.post('/api/rooms/:id/respond', authed(respondToInvite))
+	.post('/api/rooms/:id/leave', authed(leaveRoom))
+	.post('/api/rooms/:id/messages', authed(sendRoomMessage))
+	.post('/api/rooms/:id/images', authed(uploadRoomImage))
+	.post('/api/rooms/:id/board-token', authed(issueRoomBoardToken))
+	.post('/api/rooms/:id/delete', authed(deleteRoom))
 	.post('/api/sessions', authed(createSession))
 	.post('/api/sessions/:id/messages', authed(sendMessage))
 	.post('/api/sessions/:id/images', authed(uploadSessionImage))

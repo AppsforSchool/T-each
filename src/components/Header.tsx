@@ -19,7 +19,6 @@ export function Header() {
 					<NavLink to="/" end>
 						ホーム
 					</NavLink>
-					<NavLink to="/users">ユーザー</NavLink>
 				</nav>
 			</div>
 			<div className="user-data">

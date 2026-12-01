@@ -5,10 +5,10 @@ import { fsBatch, fsGet, fsQuery } from './firestore'
 import { fail } from './http'
 
 type ImgbbResponse = { success?: boolean; data?: { url?: string; delete_url?: string } }
-type ImgEnv = FsEnv & { IMGBB_API_KEY?: string }
+export type ImgEnv = FsEnv & { IMGBB_API_KEY?: string }
 
 /** リクエストから画像ファイルを取り出し、形式とサイズを検証する。問題があれば、そのままエラー応答を返す。 */
-async function readImageFile(request: Request): Promise<File | Response> {
+export async function readImageFile(request: Request): Promise<File | Response> {
 	let form: FormData
 	try {
 		form = await request.formData()
@@ -24,7 +24,7 @@ async function readImageFile(request: Request): Promise<File | Response> {
 }
 
 /** ImgBBにアップロードする。保存先を、ほかに切り替えるときは、ここだけを変える。 */
-async function imgbbUpload(env: ImgEnv, file: File): Promise<{ url: string; deleteUrl: string } | Response> {
+export async function imgbbUpload(env: ImgEnv, file: File): Promise<{ url: string; deleteUrl: string } | Response> {
 	if (!env.IMGBB_API_KEY) return fail(500, 'server_config', 'サーバーの設定が不足しています')
 	const out = new FormData()
 	out.append('image', file, file.name || 'image')

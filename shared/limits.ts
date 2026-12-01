@@ -25,6 +25,11 @@ export const LIMITS = {
 	maxUnattachedUploads: 10, // まだ依頼に付けていないアップロードを、同時に持てる数（仮）
 	unattachedUploadHours: 24, // 上の数に数える期間（これより古い未使用分は、数えない）
 
+	// ルーム（仮）
+	groupNameMaxChars: 30, // グループの名前
+	groupMinInvitees: 2, // グループをつくるときに、選ぶ人数の下限（自分を除く）
+	groupMaxMembers: 10, // グループの人数の上限（ホストを含む）
+
 	// 期間（日）
 	autoDeclineDays: 30, // 返答がない依頼は、作成から30日で、自動的に拒否扱いになる（仮）
 	autoEndDays: 30, // active のセッションは、最終更新から30日で、自動的に終了する（仮）

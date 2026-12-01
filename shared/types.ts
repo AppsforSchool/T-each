@@ -93,6 +93,9 @@ export type SystemKind =
 	| 'missedCall'
 	| 'callEnded'
 	| 'callDisconnected'
+	| 'memberJoined' // ルーム：招待を承認して、参加した
+	| 'memberDeclined' // ルーム：招待を辞退した
+	| 'memberLeft' // ルーム：グループから退出した
 
 /** teach_sessions/{sessionId}/messages/{messageId} — 書き込みはWorkerだけ（偽造できない）。 */
 export type MessageDoc<T = Date> = {
@@ -108,4 +111,34 @@ export type MessageDoc<T = Date> = {
  *  ImgBBの delete_url は、持っていれば誰でも画像を削除できるため、参加者が読める文書には置かない。 */
 export type SessionSecrets = {
 	images: { url: string; deleteUrl: string; addedBy: string; addedAt: Date }[]
+}
+
+// ===================================================================================
+// ルーム（メンバー制）。1対1の「依頼→セッション」とは別の仕組み。依頼ごとには、つくらない。
+//   個人（direct）：2人。同じ2人の組み合わせには、ルームが1つだけ。削除も退出もない。
+//   グループ（group）：ホスト＋2人以上。ホストが削除でき、メンバーは退出できる。
+// 招待された人は、承認するまで、中身（チャット・ボード）を見られない。承認すると、過去の分も含めて見られる。
+// ===================================================================================
+
+export type RoomType = 'direct' | 'group'
+
+/** teach_rooms/{roomId} — 書き込みはWorkerだけ（画面が書けるのは、自分の既読時刻 lastRead と、活動時刻だけ）。 */
+export type RoomDoc<T = Date> = {
+	type: RoomType
+	name: string // グループの名前。個人は ''（相手の名前を表示する）
+	hostId: string // 始めた人。グループの削除ができる
+	memberIds: string[] // 参加している人（ホストを含む）。中身を見られる
+	invitedIds: string[] // 招待中（返事待ち）
+	declinedIds: string[] // 辞退した人（一覧からは、消える）
+	/** memberIds + invitedIds。一覧の取得とルールに使う（辞退・退出した人は、含めない） */
+	visibleIds: string[]
+	/** 個人のみ：2人のIDを、並べて「__」でつないだもの（同じ2人のルームを、1つに保つため）。グループは null */
+	directKey: string | null
+	createdAt: T
+	updatedAt: T
+	lastActivityAt: T
+	lastMessageAt: T | null
+	lastMessageBy: string | null
+	/** 自分の既読時刻（ユーザーID → 時刻）。本人だけが、自分の分を、現在時刻にできる */
+	lastRead: Record<string, T>
 }

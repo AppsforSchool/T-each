@@ -655,3 +655,17 @@ a.btn {
 .call-accept:hover {
 	background: var(--primary-soft);
 }
+
+/* ---- ルーム ---- */
+.check {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	cursor: pointer;
+	font-weight: 700;
+	font-size: 0.9rem;
+}
+.check input {
+	width: 1.2rem;
+	height: 1.2rem;
+}

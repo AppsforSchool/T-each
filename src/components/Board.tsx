@@ -28,7 +28,19 @@ const CURSOR_COLOR = { requester: '#1e9e8f', tutor: '#5b6ee8' } as const
 export type BoardRole = keyof typeof CURSOR_COLOR
 
 /** 名前を読み込んでから、ボードを開く（接続したあとに、名前が変わって、つなぎ直しになるのを避ける） */
-export function Board({ sessionId, role }: { sessionId: string; role: BoardRole }) {
+export function Board({
+	sessionId,
+	role,
+	scope = 'sessions',
+	color,
+}: {
+	/** セッションのID（scope が 'rooms' のときは、ルームのID） */
+	sessionId: string
+	role?: BoardRole
+	scope?: 'sessions' | 'rooms'
+	/** カーソルの色。指定がなければ、role から決める */
+	color?: string
+}) {
 	const { userId } = useAuth()
 	const me = useUser(userId)
 	if (!userId || !me)
@@ -39,7 +51,15 @@ export function Board({ sessionId, role }: { sessionId: string; role: BoardRole 
 				</p>
 			</div>
 		)
-	return <BoardInner sessionId={sessionId} userId={userId} userName={me.name} role={role} />
+	return (
+		<BoardInner
+			sessionId={sessionId}
+			userId={userId}
+			userName={me.name}
+			cursorColor={color ?? CURSOR_COLOR[role ?? 'requester']}
+			scope={scope}
+		/>
+	)
 }
 
 /**
@@ -52,18 +72,20 @@ function BoardInner({
 	sessionId,
 	userId,
 	userName,
-	role,
+	cursorColor,
+	scope,
 }: {
 	sessionId: string
 	userId: string
 	userName: string
-	role: BoardRole
+	cursorColor: string
+	scope: 'sessions' | 'rooms'
 }) {
 	const getUri = useCallback(async () => {
-		const { token } = await apiFetch<{ token: string }>(`/api/sessions/${sessionId}/board-token`, { method: 'POST' })
+		const { token } = await apiFetch<{ token: string }>(`/api/${scope}/${sessionId}/board-token`, { method: 'POST' })
 		const wsBase = API_BASE.replace(/^http/, 'ws') // https → wss、http → ws
 		return `${wsBase}/api/board/${sessionId}/connect?token=${encodeURIComponent(token)}`
-	}, [sessionId])
+	}, [sessionId, scope])
 
 	const assets = useMemo<TLAssetStore>(
 		() => ({
@@ -72,7 +94,7 @@ function BoardInner({
 					const prepared = await prepareImage(file as File)
 					const fd = new FormData()
 					fd.append('file', prepared)
-					const r = await apiFetch<{ url: string }>(`/api/sessions/${sessionId}/images`, { method: 'POST', body: fd })
+					const r = await apiFetch<{ url: string }>(`/api/${scope}/${sessionId}/images`, { method: 'POST', body: fd })
 					return { src: r.url }
 				} catch (e) {
 					window.alert(e instanceof Error ? e.message : '画像を追加できませんでした')
@@ -81,7 +103,7 @@ function BoardInner({
 			},
 			resolve: (asset) => asset.props.src,
 		}),
-		[sessionId]
+		[sessionId, scope]
 	)
 
 	// カーソルに出す名前と色。tldraw v5 では、useSync に「users（現在の利用者を返す仕組み）」を渡す。
@@ -89,7 +111,7 @@ function BoardInner({
 	const [userPreferences, setUserPreferences] = useState<TLUserPreferences>(() => ({
 		id: userId,
 		name: userName,
-		color: CURSOR_COLOR[role],
+		color: cursorColor,
 		locale: 'ja',
 	}))
 	const userPrefsAtom = useRef(atom('userPrefs', userPreferences)).current
@@ -118,11 +140,11 @@ function BoardInner({
 					const now = Date.now()
 					if (now - lastWrite.current < LIMITS.activityWriteIntervalMs) return
 					lastWrite.current = now
-					updateDoc(doc(db, 'teach_sessions', sessionId), { lastActivityAt: serverTimestamp() }).catch(() => {})
+					updateDoc(doc(db, scope === 'rooms' ? 'teach_rooms' : 'teach_sessions', sessionId), { lastActivityAt: serverTimestamp() }).catch(() => {})
 				},
 				{ source: 'user', scope: 'document' }
 			),
-		[sessionId]
+		[sessionId, scope]
 	)
 
 	return (

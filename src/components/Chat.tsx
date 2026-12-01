@@ -31,6 +31,9 @@ const SYSTEM_TEXT: Record<SystemKind, (actor: string) => string> = {
 	missedCall: () => '不在着信',
 	callEnded: () => '通話が終了しました',
 	callDisconnected: () => '通話が切断されました',
+	memberJoined: (a) => `${a}さんが、参加しました`,
+	memberDeclined: (a) => `${a}さんが、招待を辞退しました`,
+	memberLeft: (a) => `${a}さんが、退出しました`,
 }
 
 function SystemNote({ m }: { m: MessageDoc<Timestamp> }) {
@@ -67,10 +70,13 @@ export function Chat({
 	myLastRead,
 	canSend,
 	active = true,
+	scope = 'sessions',
 }: {
+	/** セッションのID（scope が 'rooms' のときは、ルームのID） */
 	sessionId: string
 	myLastRead: Timestamp | undefined
 	canSend: boolean
+	scope?: 'sessions' | 'rooms'
 	/** チャットが、画面に見えているか。見えている間だけ、既読にする（ボードのタブを見ている間は、既読にしない） */
 	active?: boolean
 }) {
@@ -83,14 +89,15 @@ export function Chat({
 	const boxRef = useRef<HTMLDivElement>(null)
 	const didInitialScroll = useRef(false)
 	const lastWrite = useRef(0)
+	const parentCollection = scope === 'rooms' ? 'teach_rooms' : 'teach_sessions'
 
 	useEffect(() => {
 		return onSnapshot(
-			query(collection(db, 'teach_sessions', sessionId, 'messages'), orderBy('createdAt'), limitToLast(LIMITS.chatLoadCount)),
+			query(collection(db, parentCollection, sessionId, 'messages'), orderBy('createdAt'), limitToLast(LIMITS.chatLoadCount)),
 			(snap) => setMsgs(snap.docs.map((d) => ({ id: d.id, data: d.data() as MessageDoc<Timestamp> }))),
 			() => setMsgs([])
 		)
-	}, [sessionId])
+	}, [sessionId, parentCollection])
 
 	// 新着が来たら、下までスクロールする（読み返している途中なら、動かさない）
 	useEffect(() => {
@@ -122,7 +129,7 @@ export function Chat({
 		const wait = Math.max(0, LIMITS.readMarkIntervalMs - (Date.now() - lastWrite.current))
 		const t = setTimeout(() => {
 			lastWrite.current = Date.now()
-			updateDoc(doc(db, 'teach_sessions', sessionId), new FieldPath('lastRead', userId), serverTimestamp()).catch(() => {})
+			updateDoc(doc(db, parentCollection, sessionId), new FieldPath('lastRead', userId), serverTimestamp()).catch(() => {})
 		}, wait)
 		return () => clearTimeout(t)
 	}, [msgs, myLastRead, sessionId, userId, visibleTick, active])
@@ -133,7 +140,7 @@ export function Chat({
 		setSending(true)
 		setError(null)
 		try {
-			await apiFetch(`/api/sessions/${sessionId}/messages`, {
+			await apiFetch(`/api/${scope}/${sessionId}/messages`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ text: t }),
