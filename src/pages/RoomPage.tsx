@@ -166,7 +166,7 @@ export function RoomPage() {
 				</button>
 			</div>
 
-			<div className="fs-main">
+			<div className={`fs-main ${chatOpen || peopleOpen ? 'cover' : ''}`}>
 				<div className="fs-board">
 					<Board sessionId={id!} scope="rooms" color={colorForUser(userId)} />
 				</div>

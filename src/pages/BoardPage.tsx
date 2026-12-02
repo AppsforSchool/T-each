@@ -110,7 +110,7 @@ export function BoardPage() {
 					{chatOpen ? 'コメントを閉じる' : 'コメント'}
 				</button>
 			</div>
-			<div className="fs-main">
+			<div className={`fs-main ${chatOpen ? 'cover' : ''}`}>
 				<div className="fs-board">
 					<Board sessionId={id!} scope="boards" color={colorForUser(userId)} />
 				</div>

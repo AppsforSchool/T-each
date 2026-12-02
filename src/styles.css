@@ -717,6 +717,10 @@ body.no-scroll {
 	min-width: 0;
 	min-height: 0;
 	position: relative;
+	/* tldrawのメニューやコントロールは、非常に大きな重なり順（z-index）を使う。ここで重なり順を閉じ込めて、
+	   チャット・メンバーの表示（その外側）より、前に出ないようにする */
+	z-index: 0;
+	isolation: isolate;
 }
 .fs-board .board-wrap {
 	position: absolute;
@@ -788,5 +792,13 @@ body.no-scroll {
 	}
 	.fs-sub {
 		display: none;
+	}
+}
+
+@media (max-width: 899px) {
+	/* 狭い画面：チャット・メンバーを開いている間は、ボードを非表示にする（接続や描画の状態は、そのまま保つ） */
+	.fs-main.cover .fs-board {
+		visibility: hidden;
+		pointer-events: none;
 	}
 }
