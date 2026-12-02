@@ -47,7 +47,7 @@ function SystemNote({ m }: { m: MessageDoc<Timestamp> }) {
 	)
 }
 
-function Bubble({ m, mine }: { m: MessageDoc<Timestamp>; mine: boolean }) {
+function Bubble({ m, mine, onDelete }: { m: MessageDoc<Timestamp>; mine: boolean; onDelete?: () => void }) {
 	const sender = useUser(mine ? null : m.senderId)
 	const time = m.createdAt.toDate().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
 	return (
@@ -55,7 +55,14 @@ function Bubble({ m, mine }: { m: MessageDoc<Timestamp>; mine: boolean }) {
 			<div className="chat-bubble-wrap">
 				{!mine && <span className="chat-name">{sender?.name ?? '…'}</span>}
 				<div className="chat-bubble">{m.text}</div>
-				<span className="chat-time">{time}</span>
+				<span className="chat-time">
+					{time}
+					{onDelete && (
+						<button className="link-btn" onClick={onDelete}>
+							削除
+						</button>
+					)}
+				</span>
 			</div>
 		</div>
 	)
@@ -71,12 +78,15 @@ export function Chat({
 	canSend,
 	active = true,
 	scope = 'sessions',
+	onDelete,
 }: {
 	/** セッションのID（scope が 'rooms' のときは、ルームのID） */
 	sessionId: string
-	myLastRead: Timestamp | undefined
+	myLastRead?: Timestamp | undefined
 	canSend: boolean
-	scope?: 'sessions' | 'rooms'
+	scope?: 'sessions' | 'rooms' | 'boards'
+	/** 指定すると、各メッセージに「削除」を出す（公開ホワイトボードの、つくった人が、コメントを削除するため） */
+	onDelete?: (messageId: string) => void
 	/** チャットが、画面に見えているか。見えている間だけ、既読にする（ボードのタブを見ている間は、既読にしない） */
 	active?: boolean
 }) {
@@ -89,7 +99,7 @@ export function Chat({
 	const boxRef = useRef<HTMLDivElement>(null)
 	const didInitialScroll = useRef(false)
 	const lastWrite = useRef(0)
-	const parentCollection = scope === 'rooms' ? 'teach_rooms' : 'teach_sessions'
+	const parentCollection = scope === 'rooms' ? 'teach_rooms' : scope === 'boards' ? 'teach_boards' : 'teach_sessions'
 
 	useEffect(() => {
 		return onSnapshot(
@@ -122,6 +132,7 @@ export function Chat({
 
 	// 既読：画面を表示している間だけ、数秒に1回まで、自分の分だけを書く
 	useEffect(() => {
+		if (scope === 'boards') return // 公開ホワイトボードには、既読の仕組みはない
 		if (!active || !msgs || msgs.length === 0 || !userId) return
 		const latest = msgs[msgs.length - 1].data.createdAt
 		if (myLastRead && myLastRead.toMillis() >= latest.toMillis()) return
@@ -162,7 +173,7 @@ export function Chat({
 					data.type === 'system' ? (
 						<SystemNote key={id} m={data} />
 					) : (
-						<Bubble key={id} m={data} mine={data.senderId === userId} />
+						<Bubble key={id} m={data} mine={data.senderId === userId} onDelete={onDelete ? () => onDelete(id) : undefined} />
 					)
 				)}
 			</div>

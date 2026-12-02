@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
+import { BoardPage } from './pages/BoardPage'
+import { Boards } from './pages/Boards'
 import { NewRoom } from './pages/NewRoom'
 import { RoomPage } from './pages/RoomPage'
 
@@ -19,6 +21,8 @@ export function App() {
 		<Routes>
 			<Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
 			<Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+			<Route path="/boards" element={<RequireAuth><Boards /></RequireAuth>} />
+			<Route path="/b/:id" element={<RequireAuth><BoardPage /></RequireAuth>} />
 			<Route path="/rooms/new" element={<RequireAuth><NewRoom /></RequireAuth>} />
 			<Route path="/r/:id" element={<RequireAuth><RoomPage /></RequireAuth>} />
 			<Route path="*" element={<Navigate to="/" replace />} />

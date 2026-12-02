@@ -30,6 +30,10 @@ export const LIMITS = {
 	groupMinInvitees: 2, // グループをつくるときに、選ぶ人数の下限（自分を除く）
 	groupMaxMembers: 10, // グループの人数の上限（ホストを含む）
 
+	// 公開ホワイトボード（仮）
+	boardTitleMaxChars: 40, // ボードの名前
+	maxWhiteboardsPerUser: 10, // 1人がつくれる、公開ホワイトボードの数
+
 	// 期間（日）
 	autoDeclineDays: 30, // 返答がない依頼は、作成から30日で、自動的に拒否扱いになる（仮）
 	autoEndDays: 30, // active のセッションは、最終更新から30日で、自動的に終了する（仮）

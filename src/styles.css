@@ -669,3 +669,124 @@ a.btn {
 	width: 1.2rem;
 	height: 1.2rem;
 }
+
+/* ---- 画面いっぱいのボード（ルーム・公開ホワイトボード）：ページ全体のスクロールを出さない ---- */
+body.no-scroll {
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+.fs-page {
+	height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+.fs-page .app-header {
+	position: relative;
+	flex-shrink: 0;
+	padding-top: 0.5rem;
+	padding-bottom: 0.5rem;
+}
+.fs-bar {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	flex-shrink: 0;
+	padding: 0.4rem 0.8rem;
+	background: var(--surface);
+	border-bottom: 1px solid var(--border);
+}
+.fs-bar .spacer {
+	flex: 1;
+}
+.fs-title {
+	min-width: 0;
+	max-width: 40vw;
+}
+.fs-sub {
+	white-space: nowrap;
+}
+.fs-main {
+	flex: 1;
+	min-height: 0;
+	position: relative;
+	display: flex;
+}
+.fs-board {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	position: relative;
+}
+.fs-board .board-wrap {
+	position: absolute;
+	inset: 0;
+	height: auto;
+	border-radius: 0;
+	box-shadow: none;
+}
+.fs-chat {
+	width: 360px;
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	background: var(--surface);
+	border-left: 1px solid var(--border);
+}
+.fs-chat-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.4rem 0.8rem;
+	border-bottom: 1px solid var(--border);
+}
+.fs-chat .chat {
+	flex: 1;
+	min-height: 0;
+	height: auto;
+	display: flex;
+	flex-direction: column;
+	border-radius: 0;
+	box-shadow: none;
+}
+.fs-chat .chat-box {
+	flex: 1;
+	height: auto;
+	min-height: 0;
+}
+.fs-pop {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 30;
+	width: min(420px, calc(100% - 16px));
+	max-height: calc(100% - 16px);
+	overflow-y: auto;
+}
+.link-btn {
+	font-family: inherit;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+	background: none;
+	border: none;
+	margin-left: 0.6rem;
+	cursor: pointer;
+	text-decoration: underline;
+}
+@media (max-width: 899px) {
+	/* 狭い画面：チャットは、ボードの上に重ねて開く（ボードの幅を、狭めない） */
+	.fs-chat {
+		position: absolute;
+		inset: 0;
+		width: auto;
+		z-index: 25;
+		border-left: none;
+	}
+	.fs-title {
+		max-width: 30vw;
+	}
+	.fs-sub {
+		display: none;
+	}
+}

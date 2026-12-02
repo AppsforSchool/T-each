@@ -37,7 +37,7 @@ export function Board({
 	/** セッションのID（scope が 'rooms' のときは、ルームのID） */
 	sessionId: string
 	role?: BoardRole
-	scope?: 'sessions' | 'rooms'
+	scope?: 'sessions' | 'rooms' | 'boards'
 	/** カーソルの色。指定がなければ、role から決める */
 	color?: string
 }) {
@@ -79,7 +79,7 @@ function BoardInner({
 	userId: string
 	userName: string
 	cursorColor: string
-	scope: 'sessions' | 'rooms'
+	scope: 'sessions' | 'rooms' | 'boards'
 }) {
 	const getUri = useCallback(async () => {
 		const { token } = await apiFetch<{ token: string }>(`/api/${scope}/${sessionId}/board-token`, { method: 'POST' })
@@ -140,7 +140,7 @@ function BoardInner({
 					const now = Date.now()
 					if (now - lastWrite.current < LIMITS.activityWriteIntervalMs) return
 					lastWrite.current = now
-					updateDoc(doc(db, scope === 'rooms' ? 'teach_rooms' : 'teach_sessions', sessionId), { lastActivityAt: serverTimestamp() }).catch(() => {})
+					updateDoc(doc(db, scope === 'rooms' ? 'teach_rooms' : scope === 'boards' ? 'teach_boards' : 'teach_sessions', sessionId), { lastActivityAt: serverTimestamp() }).catch(() => {})
 				},
 				{ source: 'user', scope: 'document' }
 			),

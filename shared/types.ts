@@ -142,3 +142,27 @@ export type RoomDoc<T = Date> = {
 	/** 自分の既読時刻（ユーザーID → 時刻）。本人だけが、自分の分を、現在時刻にできる */
 	lastRead: Record<string, T>
 }
+
+// ===================================================================================
+// ボード（1人が持つ、1枚のホワイトボード）。ルームのボードとは別のもの。
+//   kind：'whiteboard'（公開ホワイトボード）／'memo'（メモ。将来。1人だけの非公開ボード）
+//   visibility：'public'（ログインしている人なら、誰でも見られる）／'private'（本人だけ）
+// 2つを別の項目に分けているのは、あとから「メモ」を足しても、公開ホワイトボードと混ざらないようにするため。
+// 公開ホワイトボードは、kind が 'whiteboard'、visibility が 'public'。編集できるのは、つくった人だけ。
+// ===================================================================================
+
+export type BoardKind = 'whiteboard' | 'memo'
+export type BoardVisibility = 'public' | 'private'
+
+/** teach_boards/{boardId} — 書き込みはWorkerだけ（画面が書けるのは、つくった人の活動時刻 lastActivityAt のみ）。 */
+export type BoardDoc<T = Date> = {
+	kind: BoardKind
+	visibility: BoardVisibility
+	title: string
+	ownerId: string
+	createdAt: T
+	updatedAt: T
+	lastActivityAt: T
+	lastMessageAt: T | null
+	lastMessageBy: string | null
+}

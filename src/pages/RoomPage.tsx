@@ -6,9 +6,11 @@ import type { RoomDoc } from '../../shared/types'
 import { ApiError, apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { Header } from '../components/Header'
-import { RoomWorkspace } from '../components/RoomWorkspace'
+import { Board } from '../components/Board'
+import { Chat } from '../components/Chat'
+import { FullScreen } from '../components/FullScreen'
 import { db } from '../firebase'
-import { partnerIdOf, respondToInvite, startDirectRoom, typeLabel, useRoomTitle } from '../lib/rooms'
+import { colorForUser, isUnread, partnerIdOf, respondToInvite, startDirectRoom, typeLabel, useRoomTitle } from '../lib/rooms'
 import { useUser } from '../lib/users'
 
 function PersonRow({ id, state, isHost, isMe }: { id: string; state: 'member' | 'invited' | 'declined'; isHost: boolean; isMe: boolean }) {
@@ -44,6 +46,9 @@ export function RoomPage() {
 	const [room, setRoom] = useState<RoomDoc<Timestamp> | null | 'notfound'>(null)
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+	// 広い画面では、チャットを開いておく。狭い画面（スマートフォン）では、ボードを広く使うため、閉じておく
+	const [chatOpen, setChatOpen] = useState(() => window.matchMedia('(min-width: 900px)').matches)
+	const [peopleOpen, setPeopleOpen] = useState(false)
 	const title = useRoomTitle(room && room !== 'notfound' ? room : { type: 'direct', name: '', directKey: null }, userId)
 	const host = useUser(room && room !== 'notfound' ? room.hostId : null)
 
@@ -139,58 +144,83 @@ export function RoomPage() {
 		void run(() => apiFetch(`/api/rooms/${id}/leave`, { method: 'POST' }), () => navigate('/'))
 	}
 
+	const waiting = room.type === 'direct' && room.invitedIds.length > 0
+
 	return (
-		<Shell>
-			<section className="card">
-				<p>
-					<Link to="/" className="muted">
-						← ホームへ
-					</Link>
-				</p>
-				<h2 style={{ marginTop: 6 }}>
-					{title} <span className="badge ended">{typeLabel(room.type)}</span>
-				</h2>
+		<FullScreen>
+			<div className="fs-bar">
+				<Link to="/" className="muted">
+					← ホーム
+				</Link>
+				<b className="fs-title clamp1">{title}</b>
+				<span className="badge ended">{typeLabel(room.type)}</span>
+				<span className="spacer" />
+				{error && <span className="error">{error}</span>}
+				<button className="btn ghost small" onClick={() => setPeopleOpen((o) => !o)}>
+					メンバー {room.memberIds.length}
+					{room.invitedIds.length > 0 && `・招待中${room.invitedIds.length}`}
+					{partnerDeclined && '・辞退'}
+				</button>
+				<button className="btn small" onClick={() => setChatOpen((o) => !o)}>
+					チャット{!chatOpen && isUnread(room, userId) && <span className="dot" />}
+				</button>
+			</div>
 
-				{room.type === 'direct' && room.invitedIds.length > 0 && (
-					<p className="notice">
-						相手の返事を待っています。返事の前でも使えますが、相手が承認するまで、相手には中身が見えません。
-					</p>
-				)}
-				{partnerDeclined && isHost && <p className="notice">相手は、招待を辞退しました。</p>}
-				{error && <p className="error">{error}</p>}
-
-				<div style={{ marginTop: 8 }}>
-					{room.memberIds.map((m) => (
-						<PersonRow key={m} id={m} state="member" isHost={m === room.hostId} isMe={m === userId} />
-					))}
-					{room.invitedIds.map((m) => (
-						<PersonRow key={m} id={m} state="invited" isHost={false} isMe={false} />
-					))}
-					{room.declinedIds.map((m) => (
-						<PersonRow key={m} id={m} state="declined" isHost={false} isMe={false} />
-					))}
+			<div className="fs-main">
+				<div className="fs-board">
+					<Board sessionId={id!} scope="rooms" color={colorForUser(userId)} />
 				</div>
 
-				<p className="actions" style={{ marginTop: 10 }}>
-					{partnerDeclined && (
-						<button className="btn small" disabled={busy} onClick={() => run(() => startDirectRoom(partnerId!))}>
-							もう一度、招待する
-						</button>
-					)}
-					{room.type === 'group' && isHost && (
-						<button className="btn ghost small" disabled={busy} onClick={remove}>
-							このグループを削除する
-						</button>
-					)}
-					{room.type === 'group' && !isHost && (
-						<button className="btn ghost small" disabled={busy} onClick={leave}>
-							このグループから退出する
-						</button>
-					)}
-				</p>
-			</section>
+				{chatOpen && (
+					<aside className="fs-chat">
+						<div className="fs-chat-head">
+							<b>チャット</b>
+							<button className="btn ghost small" onClick={() => setChatOpen(false)}>
+								閉じる
+							</button>
+						</div>
+						<Chat sessionId={id!} scope="rooms" myLastRead={room.lastRead?.[userId]} canSend active />
+					</aside>
+				)}
 
-			<RoomWorkspace roomId={id!} room={room} />
-		</Shell>
+				{peopleOpen && (
+					<div className="fs-pop card">
+						{waiting && (
+							<p className="notice">相手の返事を待っています。返事の前でも使えますが、相手が承認するまで、相手には中身が見えません。</p>
+						)}
+						{partnerDeclined && isHost && <p className="notice">相手は、招待を辞退しました。</p>}
+						{room.memberIds.map((m) => (
+							<PersonRow key={m} id={m} state="member" isHost={m === room.hostId} isMe={m === userId} />
+						))}
+						{room.invitedIds.map((m) => (
+							<PersonRow key={m} id={m} state="invited" isHost={false} isMe={false} />
+						))}
+						{room.declinedIds.map((m) => (
+							<PersonRow key={m} id={m} state="declined" isHost={false} isMe={false} />
+						))}
+						<p className="actions" style={{ marginTop: 10 }}>
+							{partnerDeclined && (
+								<button className="btn small" disabled={busy} onClick={() => run(() => startDirectRoom(partnerId!))}>
+									もう一度、招待する
+								</button>
+							)}
+							{room.type === 'group' && isHost && (
+								<button className="btn ghost small" disabled={busy} onClick={remove}>
+									このグループを削除する
+								</button>
+							)}
+							{room.type === 'group' && !isHost && (
+								<button className="btn ghost small" disabled={busy} onClick={leave}>
+									このグループから退出する
+								</button>
+							)}
+							<button className="btn ghost small" onClick={() => setPeopleOpen(false)}>
+								閉じる
+							</button>
+						</p>
+					</div>
+				)}
+			</div>
+		</FullScreen>
 	)
 }
