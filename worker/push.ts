@@ -53,7 +53,7 @@ async function send(env: PushEnv, req: PushRequest): Promise<void> {
 			include_aliases: { external_id: to },
 			headings: { en: req.title, ja: req.title },
 			contents: { en: body, ja: body },
-			url: `${APP_URL}#/s/${req.sessionId}`,
+			url: `${APP_URL}#/r/${req.sessionId}`,
 		}),
 	})
 	if (!res.ok) console.error('onesignal error', res.status, await res.text())

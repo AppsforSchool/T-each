@@ -603,28 +603,19 @@ textarea.input {
 	margin-top: 18px;
 	font-size: 0.85rem;
 }
-.call-bar-spacer {
-	height: 64px;
-}
 .call-bar {
-	position: fixed;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	z-index: 1100;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+	padding: 0.5rem 1rem;
 	background: var(--surface);
-	border-top: 2px solid var(--primary);
-	box-shadow: 0 -6px 20px rgba(20, 30, 40, 0.1);
+	border-bottom: 2px solid var(--primary);
 }
 .call-bar.reconnecting,
 .call-bar.orphan {
-	border-top-color: var(--danger);
+	border-bottom-color: var(--danger);
 }
 .call-bar-text {
 	display: flex;
@@ -801,4 +792,18 @@ body.no-scroll {
 		visibility: hidden;
 		pointer-events: none;
 	}
+}
+
+/* ヘッダーと、その下の通話の帯。通常のページでは、まとめて上に固定する */
+.app-top {
+	position: sticky;
+	top: 0;
+	z-index: 50;
+	flex-shrink: 0;
+}
+.app-top .app-header {
+	position: relative;
+}
+.fs-page .app-top {
+	position: relative;
 }

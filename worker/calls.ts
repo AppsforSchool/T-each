@@ -42,18 +42,18 @@ const isTerminal = (c: Call) => c.status !== 'ringing' && c.status !== 'connecte
 /** 指定した人が、別のセッションで通話中（または呼び出し中）か。 */
 async function isBusyElsewhere(env: FsEnv, userId: string, exceptSessionId: string, nowMs: number): Promise<boolean> {
 	// 1人が関わるセッションは多くない前提で、全件を取って、メモリ上で判定する
-	const rows = await fsQuery(env, 'teach_sessions', [['memberIds', userId, 'ARRAY_CONTAINS']], 200)
+	const rows = await fsQuery(env, 'teach_rooms', [['memberIds', userId, 'ARRAY_CONTAINS']], 200)
 	return rows.some((r) => r.id !== exceptSessionId && isLiveCall(readCall(r.data.call), nowMs))
 }
 
 /** 通話が終わったあと、使い終わった接続情報を消す（残っても、セッションの削除時に消える） */
-async function cleanupSignals(env: FsEnv, sessionId: string, callId: string): Promise<void> {
+async function cleanupSignals(env: FsEnv, roomId: string, callId: string): Promise<void> {
 	try {
-		const rows = await fsQuery(env, 'signals', [['callId', callId]], 400, `teach_sessions/${sessionId}`)
+		const rows = await fsQuery(env, 'signals', [['callId', callId]], 400, `teach_rooms/${roomId}`)
 		if (rows.length === 0) return
 		await fsBatch(
 			env,
-			rows.map((r) => ({ type: 'delete' as const, path: `teach_sessions/${sessionId}/signals/${r.id}` }))
+			rows.map((r) => ({ type: 'delete' as const, path: `teach_rooms/${roomId}/signals/${r.id}` }))
 		)
 	} catch (e) {
 		console.error('cleanupSignals failed', e)
@@ -75,31 +75,34 @@ type Plan = {
 	res: Response
 }
 
-/** POST /api/sessions/:id/call/:action */
+/** POST /api/rooms/:id/call/:action — 個人（1対1）のルームの通話。ルームのIDを :id に指定する */
 export async function callAction(
 	request: IRequest,
 	env: PushEnv,
 	who: { userId: string },
 	ctx: ExecutionContext
 ): Promise<Response> {
-	const sessionId = String(request.params.id ?? '')
+	const roomId = String(request.params.id ?? '')
 	const action = String(request.params.action ?? '') as CallAction
 	if (!(ACTIONS as readonly string[]).includes(action)) return fail(404, 'unknown_action', '不明な操作です')
-	if (!/^[0-9a-f-]{36}$/.test(sessionId)) return fail(404, 'not_found', 'セッションが見つかりません')
+	if (!/^[0-9a-f-]{36}$/.test(roomId)) return fail(404, 'not_found', 'ルームが見つかりません')
 	const body = (await request.json().catch(() => ({}))) as { reason?: unknown; callId?: unknown }
 	const reqCallId = typeof body.callId === 'string' ? body.callId : null
 	const disconnected = body.reason === 'disconnected'
 
 	// セッション文書は、チャットの既読などでも更新される。同時に更新が入って失敗したら、読み直して、数回やり直す
 	for (let attempt = 0; attempt < 3; attempt++) {
-		const doc = await fsGet(env, `teach_sessions/${sessionId}`)
+		const doc = await fsGet(env, `teach_rooms/${roomId}`)
 		const s = doc?.data
 		const memberIds = Array.isArray(s?.memberIds) ? (s!.memberIds as string[]) : []
 		// 参加者以外には、セッションの存在も知らせない
-		if (!doc || !s || !memberIds.includes(who.userId)) return fail(404, 'not_found', 'セッションが見つかりません')
+		if (!doc || !s || !memberIds.includes(who.userId)) return fail(404, 'not_found', 'ルームが見つかりません')
 
 		const me = who.userId
-		const partnerId = memberIds.find((m) => m !== me) as string
+		// 通話は、個人（1対1）のルームだけ。相手は、個人のルームのIDの組から決める
+		if (s.type !== 'direct') return fail(409, 'not_supported', '通話は、個人のルームでだけ使えます')
+		const partnerId = String(s.directKey ?? '').split('__').find((m) => m !== me) ?? ''
+		if (!partnerId) return fail(409, 'not_supported', '通話は、個人のルームでだけ使えます')
 		const now = new Date()
 		const nowMs = now.getTime()
 		const call = readCall(s.call)
@@ -111,16 +114,17 @@ export async function callAction(
 		let plan: Plan
 		switch (action) {
 			case 'start': {
-				if (s.status !== 'active')
-					return fail(409, 'not_active', 'このセッションでは、いま通話できません（終了している場合は、再開してください）')
+				// 相手が、招待を承認するまでは、通話できない（承認前は、ルームの中身が見えないため）
+				if (!memberIds.includes(partnerId))
+					return fail(409, 'partner_not_joined', '相手が、招待を承認するまで、通話できません')
 				if (call && isLiveCall(call, nowMs)) {
 					return call.callerId === me
 						? fail(409, 'already_calling', 'すでに呼び出し中、または通話中です')
 						: fail(409, 'incoming_call', '相手から着信しています。応答してください')
 				}
 				const [meBusy, partnerBusy] = await Promise.all([
-					isBusyElsewhere(env, me, sessionId, nowMs),
-					isBusyElsewhere(env, partnerId, sessionId, nowMs),
+					isBusyElsewhere(env, me, roomId, nowMs),
+					isBusyElsewhere(env, partnerId, roomId, nowMs),
 				])
 				if (meBusy) return fail(409, 'you_busy', '別の通話中です。先に、その通話を終えてください')
 				const base: Call = {
@@ -159,7 +163,7 @@ export async function callAction(
 
 			case 'answer': {
 				if (!call || call.calleeId !== me) return call ? forbidden() : invalidState()
-				if (call.status !== 'ringing' || s.status !== 'active') return invalidState()
+				if (call.status !== 'ringing') return invalidState()
 				if (!isLiveCall(call, nowMs)) return fail(409, 'expired', '呼び出しの時間が過ぎました')
 				plan = {
 					call: { ...call, status: 'connected', answeredAt: now, lastPingAt: now },
@@ -245,13 +249,13 @@ export async function callAction(
 			update.lastMessageBy = plan.message.senderId
 			ops.push({
 				type: 'create',
-				path: `teach_sessions/${sessionId}/messages/${crypto.randomUUID()}`,
+				path: `teach_rooms/${roomId}/messages/${crypto.randomUUID()}`,
 				data: { type: 'system', senderId: plan.message.senderId, text: plan.message.text, kind: plan.message.kind, createdAt: now },
 			})
 		}
 		ops.unshift({
 			type: 'set',
-			path: `teach_sessions/${sessionId}`,
+			path: `teach_rooms/${roomId}`,
 			data: update,
 			ifUpdateTime: doc.updateTime, // 同時に別の更新が入っていたら、失敗させる
 		})
@@ -262,8 +266,8 @@ export async function callAction(
 			console.error('call commit failed', attempt, e)
 			continue // 読み直して、やり直す
 		}
-		for (const id of plan.cleanupCallId ?? []) ctx.waitUntil(cleanupSignals(env, sessionId, id))
-		if (plan.push) notify(env, ctx, { to: [partnerId], fromId: me, sessionId, ...plan.push })
+		for (const id of plan.cleanupCallId ?? []) ctx.waitUntil(cleanupSignals(env, roomId, id))
+		if (plan.push) notify(env, ctx, { to: [partnerId], fromId: me, sessionId: roomId, ...plan.push })
 		return plan.res
 	}
 	return fail(409, 'invalid_state', '通話の状態を更新できませんでした。もう一度お試しください')

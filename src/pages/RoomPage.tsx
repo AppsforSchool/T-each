@@ -7,6 +7,7 @@ import { ApiError, apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { Header } from '../components/Header'
 import { Board } from '../components/Board'
+import { CallButton } from '../components/CallButton'
 import { Chat } from '../components/Chat'
 import { FullScreen } from '../components/FullScreen'
 import { db } from '../firebase'
@@ -156,6 +157,7 @@ export function RoomPage() {
 				<span className="badge ended">{typeLabel(room.type)}</span>
 				<span className="spacer" />
 				{error && <span className="error">{error}</span>}
+				{room.type === 'direct' && partnerId && room.memberIds.includes(partnerId) && <CallButton sessionId={id!} />}
 				<button className="btn ghost small" onClick={() => setPeopleOpen((o) => !o)}>
 					メンバー {room.memberIds.length}
 					{room.invitedIds.length > 0 && `・招待中${room.invitedIds.length}`}

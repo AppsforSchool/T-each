@@ -1,19 +1,20 @@
 // 通話の管理。アプリ全体で1つだけ持つ（画面を移動しても、通話が切れないように）。
-//   ・着信は、セッション一覧の購読（SessionList と同じクエリ）の中の call から検知する
+//   ・着信は、ルーム一覧の購読（ホームと同じクエリ）の中の call から検知する
 //   ・通話の状態の変更は、すべてWorker経由（callRequest）
 //   ・WebRTCの接続は、通話が connected になってから作る（発信者がoffer、応答した側がanswer）
 import type { Timestamp } from 'firebase/firestore'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { LIMITS } from '../../shared/limits'
-import type { CallState, SessionDoc } from '../../shared/types'
+import type { CallState, RoomDoc } from '../../shared/types'
 import { ApiError } from '../api'
 import { useAuth } from '../auth'
 import { db } from '../firebase'
 import { CallClient, type LinkState } from './callClient'
 import { callRequest, fetchIceServers } from './callApi'
 
-type Row = SessionDoc<Timestamp>
+/** 個人のルームの文書（通話の状態 call を含む）。以降、変数名の sessionId は、ルームのIDを指す */
+type Row = RoomDoc<Timestamp>
 
 /** idle：通話なし ／ incoming：着信中 ／ calling：呼び出し中 ／ connecting：接続中 ／ connected：通話中 ／ reconnecting：再接続中 ／ orphan：画面を開き直したため、音声がつながっていない通話 */
 export type CallPhase = 'idle' | 'incoming' | 'calling' | 'connecting' | 'connected' | 'reconnecting' | 'orphan'
@@ -95,24 +96,32 @@ export function CallProvider({ children }: { children: ReactNode }) {
 	const clientRef = useRef<CallClient | null>(null)
 	const makingClient = useRef(false)
 
-	// ---- セッション一覧の購読（着信の検知） ----
+	// ---- ルーム一覧の購読（着信の検知） ----
 	useEffect(() => {
 		setRows(new Map())
 		if (!userId) return
 		return onSnapshot(
-			query(collection(db, 'teach_sessions'), where('memberIds', 'array-contains', userId)),
-			(snap) => setRows(new Map(snap.docs.map((d) => [d.id, d.data() as Row]))),
+			// ★ ルールの都合で、必ず visibleIds の条件を付ける。参加中のルームだけを残す（招待中は、中身が見えない）
+			query(collection(db, 'teach_rooms'), where('visibleIds', 'array-contains', userId)),
+			(snap) =>
+				setRows(
+					new Map(
+						snap.docs
+							.map((d) => [d.id, d.data() as Row] as const)
+							.filter(([, r]) => r.type === 'direct' && r.memberIds.includes(userId))
+					)
+				),
 			(e) => console.warn('call watcher error', e)
 		)
 	}, [userId])
 
-	// ---- 現在の通話を、セッション文書から決める ----
+	// ---- 現在の通話を、ルームの文書から決める ----
 	const now = Date.now()
 	void tick
 	let current: { sessionId: string; s: Row; call: CallState<Timestamp> } | null = null
 	for (const [id, s] of rows) {
 		const c = s.call
-		if (!c || (c.id !== local?.callId && s.status !== 'active')) continue
+		if (!c) continue
 		const live = c.status === 'connected' ? now - c.lastPingAt.toMillis() < LIMITS.callStaleSeconds * 1000 || c.id === local?.callId : isFreshRinging(c, now)
 		if (!live) continue
 		if (c.callerId !== userId && c.calleeId !== userId) continue

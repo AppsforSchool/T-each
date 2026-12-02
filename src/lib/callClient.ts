@@ -59,7 +59,7 @@ export class CallClient {
 		// 相手が書いた接続情報だけを受け取る
 		this.unsubscribe = onSnapshot(
 			query(
-				collection(db, 'teach_sessions', o.sessionId, 'signals'),
+				collection(db, 'teach_rooms', o.sessionId, 'signals'),
 				where('callId', '==', o.callId),
 				where('to', '==', o.me)
 			),
@@ -131,7 +131,7 @@ export class CallClient {
 	private async send(type: SignalDoc['type'], payload: object) {
 		if (this.closed) return
 		try {
-			await addDoc(collection(db, 'teach_sessions', this.o.sessionId, 'signals'), {
+			await addDoc(collection(db, 'teach_rooms', this.o.sessionId, 'signals'), {
 				callId: this.o.callId,
 				from: this.o.me,
 				to: this.o.partnerId,

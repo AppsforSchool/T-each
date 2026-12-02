@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { CallBar } from './CallOverlay'
 
 export function Logo() {
 	return (
@@ -12,6 +13,7 @@ export function Logo() {
 export function Header() {
 	const { userId, logout } = useAuth()
 	return (
+		<div className="app-top">
 		<header className="app-header">
 			<div className="title-area">
 				<Logo />
@@ -29,5 +31,7 @@ export function Header() {
 				</button>
 			</div>
 		</header>
+		<CallBar />
+		</div>
 	)
 }

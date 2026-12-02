@@ -18,14 +18,12 @@ function Elapsed({ since }: { since: Date | null }) {
 	)
 }
 
-/** アプリのどの画面でも、着信（全画面）と、呼び出し中・通話中のバー、通話に関するお知らせを出す。 */
+/** アプリのどの画面でも、着信（全画面）と、通話に関するお知らせを出す。呼び出し中・通話中の帯は、CallBar（ヘッダーの下）に出す。 */
 export function CallOverlay() {
 	const c = useCall()
 	const navigate = useNavigate()
-	const here = useLocation().pathname
 	const partner = useUser(c.partnerId)
 	const name = partner?.name ?? '…'
-	const onSessionPage = c.sessionId !== null && here === `/s/${c.sessionId}`
 
 	return (
 		<>
@@ -53,7 +51,7 @@ export function CallOverlay() {
 							onClick={async () => {
 								const id = c.sessionId
 								await c.answer()
-								if (id) navigate(`/s/${id}`)
+								if (id) navigate(`/r/${id}`)
 							}}
 						>
 							応答
@@ -63,50 +61,62 @@ export function CallOverlay() {
 				</div>
 			)}
 
-			{(c.phase === 'calling' ||
-				c.phase === 'connecting' ||
-				c.phase === 'connected' ||
-				c.phase === 'reconnecting' ||
-				c.phase === 'orphan') && (
-				<>
-					<div className="call-bar-spacer" />
-					<div className={`call-bar ${c.phase}`}>
-						<div className="call-bar-text">
-							{c.phase === 'calling' && <b>{name}さんを呼び出し中…</b>}
-							{c.phase === 'connecting' && <b>{name}さんと接続中…</b>}
-							{c.phase === 'connected' && (
-								<b>
-									通話中：{name}さん <Elapsed since={c.callStartedAt} />
-									{!c.hasMic && '（聞くだけ）'}
-								</b>
-							)}
-							{c.phase === 'reconnecting' && <b>再接続中…（{name}さん）</b>}
-							{c.phase === 'orphan' && <b>{name}さんとの通話が、つながっていません</b>}
-							{c.phase === 'connected' && c.route && <span className="call-route">{c.route}</span>}
-						</div>
-						<div className="call-bar-actions">
-							{c.needUnlock && (
-								<button className="btn small" onClick={c.unlock}>
-									音を出す
-								</button>
-							)}
-							{(c.phase === 'connected' || c.phase === 'reconnecting') && c.hasMic && (
-								<button className="btn small ghost" onClick={c.toggleMute}>
-									{c.muted ? 'ミュート解除' : 'ミュート'}
-								</button>
-							)}
-							{!onSessionPage && c.sessionId && (
-								<Link className="btn small ghost" to={`/s/${c.sessionId}`}>
-									開く
-								</Link>
-							)}
-							<button className="btn small call-end" onClick={() => void c.hangUp()}>
-								{c.phase === 'calling' ? '取り消す' : '終了'}
-							</button>
-						</div>
+		</>
+	)
+}
+
+/** 呼び出し中・通話中の帯。ヘッダーの下に出す（ボードを広く使う画面でも、ボードを隠さず、その分だけ、ボードが縮む）。 */
+export function CallBar() {
+	const c = useCall()
+	const here = useLocation().pathname
+	const partner = useUser(c.partnerId)
+	const name = partner?.name ?? '…'
+	const onSessionPage = c.sessionId !== null && here === `/r/${c.sessionId}`
+	return (
+		<>
+		{(c.phase === 'calling' ||
+			c.phase === 'connecting' ||
+			c.phase === 'connected' ||
+			c.phase === 'reconnecting' ||
+			c.phase === 'orphan') && (
+			<>
+				<div className={`call-bar ${c.phase}`}>
+					<div className="call-bar-text">
+						{c.phase === 'calling' && <b>{name}さんを呼び出し中…</b>}
+						{c.phase === 'connecting' && <b>{name}さんと接続中…</b>}
+						{c.phase === 'connected' && (
+							<b>
+								通話中：{name}さん <Elapsed since={c.callStartedAt} />
+								{!c.hasMic && '（聞くだけ）'}
+							</b>
+						)}
+						{c.phase === 'reconnecting' && <b>再接続中…（{name}さん）</b>}
+						{c.phase === 'orphan' && <b>{name}さんとの通話が、つながっていません</b>}
+						{c.phase === 'connected' && c.route && <span className="call-route">{c.route}</span>}
 					</div>
-				</>
-			)}
+					<div className="call-bar-actions">
+						{c.needUnlock && (
+							<button className="btn small" onClick={c.unlock}>
+								音を出す
+							</button>
+						)}
+						{(c.phase === 'connected' || c.phase === 'reconnecting') && c.hasMic && (
+							<button className="btn small ghost" onClick={c.toggleMute}>
+								{c.muted ? 'ミュート解除' : 'ミュート'}
+							</button>
+						)}
+						{!onSessionPage && c.sessionId && (
+							<Link className="btn small ghost" to={`/r/${c.sessionId}`}>
+								開く
+							</Link>
+						)}
+						<button className="btn small call-end" onClick={() => void c.hangUp()}>
+							{c.phase === 'calling' ? '取り消す' : '終了'}
+						</button>
+					</div>
+				</div>
+			</>
+		)}
 		</>
 	)
 }

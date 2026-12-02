@@ -141,6 +141,8 @@ export type RoomDoc<T = Date> = {
 	lastMessageBy: string | null
 	/** 自分の既読時刻（ユーザーID → 時刻）。本人だけが、自分の分を、現在時刻にできる */
 	lastRead: Record<string, T>
+	/** 直近の通話の状態（個人のルームだけ）。Workerだけが書く。一度も通話していなければ無い（null として扱う） */
+	call?: CallState<T> | null
 }
 
 // ===================================================================================
