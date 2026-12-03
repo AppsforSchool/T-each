@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { useAuth } from '../auth'
+import { AccountMenu } from './AccountDrawer'
 import { CallBar } from './CallOverlay'
 
 export function Logo() {
@@ -11,7 +11,6 @@ export function Logo() {
 }
 
 export function Header() {
-	const { userId, logout } = useAuth()
 	return (
 		<div className="app-top">
 		<header className="app-header">
@@ -25,10 +24,7 @@ export function Header() {
 				</nav>
 			</div>
 			<div className="user-data">
-				<span className="user-name">{userId}</span>
-				<button className="btn ghost small" onClick={logout}>
-					ログアウト
-				</button>
+				<AccountMenu />
 			</div>
 		</header>
 		<CallBar />

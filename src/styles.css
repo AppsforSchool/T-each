@@ -807,3 +807,129 @@ body.no-scroll {
 .fs-page .app-top {
 	position: relative;
 }
+
+/* ---- アカウント情報（ヘッダー右のボタンと、右から出るパネル。他のサイトと同じ作り） ---- */
+.account-button {
+	font-family: inherit;
+	font-weight: 700;
+	font-size: 0.82rem;
+	padding: 0.5rem 0.9rem;
+	cursor: pointer;
+	background: var(--primary-soft);
+	color: var(--primary-dark);
+	border: none;
+	border-radius: var(--radius-full);
+	transition: background-color 0.2s var(--ease), transform 0.15s var(--ease);
+}
+.account-button:hover {
+	background: rgba(var(--primary-rgb), 0.22);
+}
+.account-button:active {
+	transform: scale(0.97);
+}
+.drawer-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 20, 26, 0.45);
+	backdrop-filter: blur(2px);
+	z-index: 999;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 0.3s var(--ease), visibility 0.3s var(--ease);
+}
+.drawer-overlay.is-open {
+	opacity: 1;
+	visibility: visible;
+}
+.drawer {
+	position: fixed;
+	top: 0;
+	right: 0;
+	width: 320px;
+	max-width: 85%;
+	height: 100%;
+	background: var(--surface);
+	box-shadow: var(--shadow-lg);
+	z-index: 1000;
+	transform: translateX(100%);
+	visibility: hidden;
+	transition: transform 0.35s var(--ease), visibility 0.35s;
+	padding: 1.5rem;
+	display: flex;
+	flex-direction: column;
+}
+.drawer.is-open {
+	transform: translateX(0);
+	visibility: visible;
+}
+.drawer-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 1.5rem;
+	padding-bottom: 1rem;
+	border-bottom: 1px solid var(--border);
+}
+.drawer-header p {
+	font-weight: 700;
+	font-size: 1.2rem;
+}
+.drawer-close-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.4rem;
+	height: 2.4rem;
+	font-size: 1.3rem;
+	font-weight: bold;
+	cursor: pointer;
+	color: var(--text-muted);
+	background: var(--surface-alt);
+	border: none;
+	border-radius: var(--radius-full);
+}
+.drawer-close-button:hover {
+	background: var(--border);
+	color: var(--text);
+}
+.drawer-content {
+	flex-grow: 1;
+	overflow-y: auto;
+}
+.drawer-section p.title {
+	font-weight: 700;
+	font-size: 0.8rem;
+	letter-spacing: 0.04em;
+	color: var(--primary);
+	margin-bottom: 0.6rem;
+}
+.drawer-section p {
+	font-size: 0.92rem;
+	margin-bottom: 0.6rem;
+	word-break: break-all;
+}
+.drawer-button {
+	display: block;
+	width: 100%;
+	margin-top: 0.8rem;
+	padding: 0.7rem;
+	font-family: inherit;
+	font-weight: 700;
+	font-size: 0.95rem;
+	text-align: center;
+	cursor: pointer;
+	border-radius: var(--radius-md);
+}
+.drawer-button.logout {
+	background: var(--surface-alt);
+	color: #d64545;
+	border: 1.5px solid var(--border);
+}
+.drawer-button.logout:hover:not(:disabled) {
+	background: #fdecec;
+	border-color: #f3c8c8;
+}
+.drawer-button:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}

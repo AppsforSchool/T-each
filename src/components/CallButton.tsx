@@ -9,6 +9,6 @@ export function CallButton({ sessionId }: { sessionId: string }) {
 				{c.working ? '準備中…' : '通話する'}
 			</button>
 		)
-	if (c.sessionId === sessionId) return <span className="muted">通話中（画面の下のバーで操作できます）</span>
+	if (c.sessionId === sessionId) return <span className="muted">通話中（上の帯で操作できます）</span>
 	return <span className="muted">別のセッションで、通話中です</span>
 }

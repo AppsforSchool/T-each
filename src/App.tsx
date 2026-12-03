@@ -19,6 +19,7 @@ export function App() {
 	if (loading) return <p style={{ padding: 16 }}>読み込み中…</p>
 	return (
 		<>
+			{user && <CallOverlay />}
 		<Routes>
 			<Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
 			<Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
