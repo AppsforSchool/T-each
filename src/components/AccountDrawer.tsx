@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth'
 import { useUser } from '../lib/users'
+import { ProfileModal } from './ProfileModal'
+import { UserListModal } from './UserListModal'
 
 /** ヘッダー右の「アカウント情報」ボタンと、押すと右から出るパネル（他のサイトと同じ作り）。 */
 export function AccountMenu() {
@@ -8,6 +10,9 @@ export function AccountMenu() {
 	const me = useUser(userId)
 	const [open, setOpen] = useState(false)
 	const [busy, setBusy] = useState(false)
+	// プロフィールのモーダル（userId：開く人。edit：編集モードで開くか）と、ユーザー一覧のモーダル
+	const [profile, setProfile] = useState<{ userId: string; edit: boolean } | null>(null)
+	const [listOpen, setListOpen] = useState(false)
 
 	// Esc キーで閉じる
 	useEffect(() => {
@@ -38,8 +43,28 @@ export function AccountMenu() {
 							ID: <strong>{userId}</strong>
 						</p>
 						<p>
-							ユーザーネーム: <strong>{me?.name ?? '取得中...'}</strong>
+							ユーザーネーム: <strong className={me?.isAdmin ? 'name-admin' : ''}>{me?.name ?? '取得中...'}</strong>
 						</p>
+						<button
+							className="drawer-button"
+							onClick={() => {
+								setOpen(false)
+								setProfile({ userId: userId!, edit: true })
+							}}
+						>
+							プロフィールを編集
+						</button>
+						{me?.isAdmin && (
+							<button
+								className="drawer-button"
+								onClick={() => {
+									setOpen(false)
+									setListOpen(true)
+								}}
+							>
+								ユーザー一覧
+							</button>
+						)}
 						<button
 							className="drawer-button logout"
 							disabled={busy}
@@ -57,6 +82,8 @@ export function AccountMenu() {
 					</div>
 				</div>
 			</aside>
+			{listOpen && <UserListModal onClose={() => setListOpen(false)} onOpenProfile={(id) => setProfile({ userId: id, edit: false })} />}
+			{profile && <ProfileModal key={`${profile.userId}-${profile.edit}`} userId={profile.userId} startEdit={profile.edit} onClose={() => setProfile(null)} />}
 		</>
 	)
 }
