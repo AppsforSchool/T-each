@@ -963,58 +963,6 @@ body.no-scroll {
 	color: transparent;
 	animation: name-wave 2s linear infinite;
 }
-.modal-overlay {
-	position: fixed;
-	inset: 0;
-	background: rgba(15, 20, 26, 0.55);
-	backdrop-filter: blur(3px);
-	z-index: 10000;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	padding: 1rem;
-}
-.modal-content {
-	background: var(--surface);
-	padding: 1.5rem;
-	border-radius: var(--radius-lg);
-	width: 100%;
-	max-width: 500px;
-	max-height: 85vh;
-	overflow-y: auto;
-	text-align: center;
-	box-shadow: var(--shadow-lg);
-}
-.modal-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-bottom: 1.25rem;
-	padding-bottom: 1rem;
-	border-bottom: 1px solid var(--border);
-}
-.modal-content .title {
-	font-size: 1.1rem;
-	font-weight: 700;
-}
-.modal-content .close-button {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 2.4rem;
-	height: 2.4rem;
-	font-size: 1.3rem;
-	font-weight: bold;
-	cursor: pointer;
-	color: var(--text-muted);
-	background: var(--surface-alt);
-	border: none;
-	border-radius: var(--radius-full);
-}
-.modal-content .close-button:hover {
-	background: var(--border);
-	color: var(--text);
-}
 .avatar-circle {
 	width: 2.2rem;
 	height: 2.2rem;
@@ -1224,4 +1172,42 @@ body.no-scroll {
 .profile-cancel-button:disabled {
 	opacity: 0.6;
 	cursor: not-allowed;
+}
+
+/* ---- ボード画面の帯：グループ名（個人は相手の名前）を押すと、ポップアップが出る ---- */
+.fs-title-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-width: 0;
+	max-width: 70vw;
+	font-family: inherit;
+	font-size: 1rem;
+	color: var(--text);
+	background: none;
+	border: none;
+	border-radius: var(--radius-sm);
+	padding: 0.3rem 0.5rem;
+	cursor: pointer;
+}
+.fs-title-btn:hover {
+	background: var(--surface-alt);
+}
+.fs-title-caret {
+	font-size: 0.7rem;
+	color: var(--text-muted);
+	flex-shrink: 0;
+}
+.fs-pop {
+	right: auto;
+	left: 8px;
+}
+.fs-pop-head {
+	margin-bottom: 0.6rem;
+}
+.fs-chat-head .spacer {
+	flex: 1;
+}
+.fs-chat-head {
+	gap: 0.5rem;
 }

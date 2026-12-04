@@ -5,6 +5,7 @@ import { LIMITS } from '../../shared/limits'
 import { ApiError } from '../api'
 import { useAuth } from '../auth'
 import { Header } from '../components/Header'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { db } from '../firebase'
 import { hedged } from '../lib/hedged'
 import { startDirectRoom, startGroupRoom } from '../lib/rooms'
@@ -106,7 +107,7 @@ export function NewRoom() {
 				<input className="input" placeholder="名前で検索" value={query} onChange={(e) => setQuery(e.target.value)} />
 				{error && <p className="error">{error}</p>}
 				{loadError && <p className="error">ユーザーの一覧を読み込めませんでした。</p>}
-				{!loadError && filtered === null && <p className="muted">読み込み中…</p>}
+				{!loadError && filtered === null && <LoadingOverlay />}
 				{filtered && filtered.length === 0 && <p className="muted">該当するユーザーがいません。</p>}
 
 				{filtered && filtered.length > 0 && (

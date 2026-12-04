@@ -10,8 +10,10 @@ import { Board } from '../components/Board'
 import { CallButton } from '../components/CallButton'
 import { Chat } from '../components/Chat'
 import { FullScreen } from '../components/FullScreen'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { db } from '../firebase'
 import { colorForUser, isUnread, partnerIdOf, respondToInvite, startDirectRoom, typeLabel, useRoomTitle } from '../lib/rooms'
+import { AppDialog } from '../lib/appDialog'
 import { useUser } from '../lib/users'
 
 function PersonRow({ id, state, isHost, isMe }: { id: string; state: 'member' | 'invited' | 'declined'; isHost: boolean; isMe: boolean }) {
@@ -79,7 +81,7 @@ export function RoomPage() {
 	if (room === null)
 		return (
 			<Shell>
-				<p className="muted">読み込み中…</p>
+				<LoadingOverlay />
 			</Shell>
 		)
 	if (room === 'notfound' || !userId)
@@ -136,12 +138,12 @@ export function RoomPage() {
 	const partnerId = partnerIdOf(room, userId)
 	const partnerDeclined = room.type === 'direct' && !!partnerId && room.declinedIds.includes(partnerId)
 
-	const remove = () => {
-		if (!window.confirm('このグループを削除しますか？チャットも、すべて消えます。')) return
+	const remove = async () => {
+		if (!(await AppDialog.confirm('このグループを削除しますか？\nチャットも、すべて消えます。', { danger: true, okText: '削除する' }))) return
 		void run(() => apiFetch(`/api/rooms/${id}/delete`, { method: 'POST' }), () => navigate('/'))
 	}
-	const leave = () => {
-		if (!window.confirm('このグループから退出しますか？')) return
+	const leave = async () => {
+		if (!(await AppDialog.confirm('このグループから退出しますか？', { danger: true, okText: '退出する' }))) return
 		void run(() => apiFetch(`/api/rooms/${id}/leave`, { method: 'POST' }), () => navigate('/'))
 	}
 
@@ -150,19 +152,14 @@ export function RoomPage() {
 	return (
 		<FullScreen>
 			<div className="fs-bar">
-				<Link to="/" className="muted">
-					← ホーム
-				</Link>
-				<b className="fs-title clamp1">{title}</b>
-				<span className="badge ended">{typeLabel(room.type)}</span>
+				{/* グループ名（個人は相手の名前）を押すと、種類・メンバー・操作が、ポップアップで出る */}
+				<button className="fs-title-btn" onClick={() => setPeopleOpen((o) => !o)} aria-expanded={peopleOpen}>
+					<b className="clamp1">{title}</b>
+					<span className="fs-title-caret">{peopleOpen ? '▲' : '▼'}</span>
+					{(room.invitedIds.length > 0 || partnerDeclined) && <span className="dot" />}
+				</button>
 				<span className="spacer" />
 				{error && <span className="error">{error}</span>}
-				{room.type === 'direct' && partnerId && room.memberIds.includes(partnerId) && <CallButton sessionId={id!} />}
-				<button className="btn ghost small" onClick={() => setPeopleOpen((o) => !o)}>
-					メンバー {room.memberIds.length}
-					{room.invitedIds.length > 0 && `・招待中${room.invitedIds.length}`}
-					{partnerDeclined && '・辞退'}
-				</button>
 				<button className="btn small" onClick={() => setChatOpen((o) => !o)}>
 					チャット{!chatOpen && isUnread(room, userId) && <span className="dot" />}
 				</button>
@@ -177,6 +174,8 @@ export function RoomPage() {
 					<aside className="fs-chat">
 						<div className="fs-chat-head">
 							<b>チャット</b>
+							<span className="spacer" />
+							{room.type === 'direct' && partnerId && room.memberIds.includes(partnerId) && <CallButton sessionId={id!} />}
 							<button className="btn ghost small" onClick={() => setChatOpen(false)}>
 								閉じる
 							</button>
@@ -187,6 +186,10 @@ export function RoomPage() {
 
 				{peopleOpen && (
 					<div className="fs-pop card">
+						<p className="fs-pop-head">
+							<b>{title}</b> <span className="badge ended">{typeLabel(room.type)}</span>
+							<span className="muted"> メンバー {room.memberIds.length}人</span>
+						</p>
 						{waiting && (
 							<p className="notice">相手の返事を待っています。返事の前でも使えますが、相手が承認するまで、相手には中身が見えません。</p>
 						)}

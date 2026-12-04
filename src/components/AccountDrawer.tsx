@@ -32,9 +32,16 @@ export function AccountMenu() {
 			<aside className={`drawer ${open ? 'is-open' : ''}`} aria-hidden={!open} aria-label="アカウント設定">
 				<div className="drawer-header">
 					<p>アカウント設定</p>
-					<button className="drawer-close-button" onClick={() => setOpen(false)} aria-label="閉じる">
+					<span
+						className="drawer-close-button"
+						role="button"
+						tabIndex={0}
+						aria-label="閉じる"
+						onClick={() => setOpen(false)}
+						onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setOpen(false)}
+					>
 						&times;
-					</button>
+					</span>
 				</div>
 				<div className="drawer-content">
 					<div className="drawer-section">
@@ -49,10 +56,10 @@ export function AccountMenu() {
 							className="drawer-button"
 							onClick={() => {
 								setOpen(false)
-								setProfile({ userId: userId!, edit: true })
+								setProfile({ userId: userId!, edit: false })
 							}}
 						>
-							プロフィールを編集
+							プロフィールをみる
 						</button>
 						{me?.isAdmin && (
 							<button

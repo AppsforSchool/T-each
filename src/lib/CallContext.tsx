@@ -86,6 +86,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
 	const { userId } = useAuth()
 	const [rows, setRows] = useState<Map<string, Row>>(new Map())
 	const [local, setLocal] = useState<Local | null>(null)
+	// 自分の通話（local）の文書が、一覧の購読に、もう届いたか。開始・応答の直後は、Firestoreの更新が、少し遅れて届く
+	const seenCallId = useRef<string | null>(null)
 	const [link, setLink] = useState<LinkState>('connecting')
 	const [muted, setMuted] = useState(false)
 	const [needUnlock, setNeedUnlock] = useState(false)
@@ -156,12 +158,21 @@ export function CallProvider({ children }: { children: ReactNode }) {
 
 	// ---- 自分の通話が、相手の操作や時間切れで終わったとき ----
 	useEffect(() => {
-		if (!local) return
+		if (!local) {
+			seenCallId.current = null
+			return
+		}
 		const s = rows.get(local.sessionId)
 		if (!s) return // 一覧の読み込み前
 		const c = s.call
+		if (c && c.id === local.callId) seenCallId.current = c.id
 		if (c && c.id === local.callId && (c.status === 'ringing' || c.status === 'connected')) return
-		if (!c || c.id !== local.callId) return teardown(null)
+		if (!c || c.id !== local.callId) {
+			// ★ 自分の通話の文書が、まだ届いていないだけ（直前の状態が見えている）の場合は、待つ。
+			//   ここで片付けてしまうと、発信した側だけ、音声の準備が消えて、相手が応答しても、つながらなくなる
+			if (seenCallId.current !== local.callId) return
+			return teardown(null) // いったん届いたあとに、別の通話に置き換わった
+		}
 		const byMe = c.endedBy === userId
 		const msg: Record<string, string | null> = {
 			rejected: '相手が、通話を断りました',
@@ -172,6 +183,16 @@ export function CallProvider({ children }: { children: ReactNode }) {
 		}
 		teardown(msg[c.status] ?? null)
 	}, [rows, local, userId, teardown])
+
+	// ---- 自分の通話の文書が、いつまでも届かないとき（通信の不具合など）は、準備を片付ける ----
+	const localCallId = local?.callId ?? null
+	useEffect(() => {
+		if (!localCallId) return
+		const t = setTimeout(() => {
+			if (seenCallId.current !== localCallId) teardown('通話を開始できませんでした。接続を確認して、もう一度お試しください')
+		}, 15_000)
+		return () => clearTimeout(t)
+	}, [localCallId, teardown])
 
 	// ---- 通話が connected になったら、WebRTCの接続を作る ----
 	useEffect(() => {

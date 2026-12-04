@@ -9,9 +9,11 @@ import { Board } from '../components/Board'
 import { Chat } from '../components/Chat'
 import { FullScreen } from '../components/FullScreen'
 import { Header } from '../components/Header'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { db } from '../firebase'
 import { renameWhiteboard } from '../lib/boards'
 import { colorForUser } from '../lib/rooms'
+import { AppDialog } from '../lib/appDialog'
 import { useUser } from '../lib/users'
 
 // 公開ホワイトボードの画面。ボードを画面いっぱいに出す。コメント（チャット）は、右に開閉する。
@@ -38,9 +40,7 @@ export function BoardPage() {
 		return (
 			<>
 				<Header />
-				<main className="page">
-					<p className="muted">読み込み中…</p>
-				</main>
+				<LoadingOverlay />
 			</>
 		)
 	if (board === 'notfound' || !userId)
@@ -60,7 +60,7 @@ export function BoardPage() {
 
 	const isOwner = board.ownerId === userId
 	const rename = async () => {
-		const t = window.prompt('ボードの名前', board.title)
+		const t = await AppDialog.prompt('ボードの名前', board.title, { okText: '変更する' })
 		if (t === null || !t.trim() || t.trim() === board.title) return
 		try {
 			await renameWhiteboard(id!, t)
@@ -69,7 +69,7 @@ export function BoardPage() {
 		}
 	}
 	const remove = async () => {
-		if (!window.confirm('このボードを削除しますか？コメントも、すべて消えます。')) return
+		if (!(await AppDialog.confirm('このボードを削除しますか？\nコメントも、すべて消えます。', { danger: true, okText: '削除する' }))) return
 		try {
 			await apiFetch(`/api/boards/${id}/delete`, { method: 'POST' })
 			navigate('/boards')
@@ -78,7 +78,7 @@ export function BoardPage() {
 		}
 	}
 	const deleteComment = async (messageId: string) => {
-		if (!window.confirm('このコメントを削除しますか？')) return
+		if (!(await AppDialog.confirm('このコメントを削除しますか？', { danger: true, okText: '削除する' }))) return
 		try {
 			await apiFetch(`/api/boards/${id}/messages/${messageId}/delete`, { method: 'POST' })
 		} catch (e) {

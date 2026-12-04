@@ -6,6 +6,7 @@ import type { SessionDoc } from '../../shared/types'
 import { useAuth } from '../auth'
 import { db } from '../firebase'
 import { partnerIdOf, roleLabelOf, runSessionAction, STATUS_LABEL } from '../lib/sessions'
+import { AppDialog } from '../lib/appDialog'
 import { useUser } from '../lib/users'
 
 type Row = { id: string; data: SessionDoc<Timestamp> }
@@ -33,7 +34,7 @@ function SessionRow({ row, showResume }: { row: Row; showResume?: boolean }) {
 		try {
 			await runSessionAction(row.id, 'resume')
 		} catch (err) {
-			window.alert((err as Error).message)
+			void AppDialog.alert((err as Error).message)
 		} finally {
 			setBusy(false)
 		}

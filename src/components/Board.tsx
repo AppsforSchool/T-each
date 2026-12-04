@@ -19,6 +19,7 @@ import { apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { API_BASE, TLDRAW_LICENSE_KEY } from '../config'
 import { db } from '../firebase'
+import { AppDialog } from '../lib/appDialog'
 import { prepareImage } from '../lib/image'
 import { useUser } from '../lib/users'
 
@@ -97,7 +98,7 @@ function BoardInner({
 					const r = await apiFetch<{ url: string }>(`/api/${scope}/${sessionId}/images`, { method: 'POST', body: fd })
 					return { src: r.url }
 				} catch (e) {
-					window.alert(e instanceof Error ? e.message : '画像を追加できませんでした')
+					void AppDialog.alert(e instanceof Error ? e.message : '画像を追加できませんでした')
 					throw e
 				}
 			},

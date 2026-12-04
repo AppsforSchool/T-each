@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { useAuth } from '../auth'
 import { Header } from '../components/Header'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { isUnread, respondToInvite, type RoomRow, typeLabel, useMyRooms, useRoomTitle } from '../lib/rooms'
 import { useUser } from '../lib/users'
 
@@ -88,14 +89,17 @@ export function Home() {
 		<>
 			<Header />
 			<main className="page">
-				<section className="card">
+				<section className="card actions">
 					<button className="btn" onClick={() => navigate('/rooms/new')}>
 						新しいルームをつくる
+					</button>
+					<button className="btn ghost" onClick={() => navigate('/boards')}>
+						公開ホワイトボード
 					</button>
 				</section>
 
 				{error && <p className="error">ルームを読み込めませんでした。</p>}
-				{!error && rooms === null && <p className="muted">読み込み中…</p>}
+				{!error && rooms === null && <LoadingOverlay />}
 
 				{invites.length > 0 && (
 					<section className="card">

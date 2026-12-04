@@ -10,6 +10,7 @@ import { Header } from '../components/Header'
 import { Workspace } from '../components/Workspace'
 import { db } from '../firebase'
 import { partnerIdOf, roleLabelOf, runSessionAction, type SessionAction, STATUS_LABEL } from '../lib/sessions'
+import { AppDialog } from '../lib/appDialog'
 import { useUser } from '../lib/users'
 
 export function SessionPage() {
@@ -34,7 +35,7 @@ export function SessionPage() {
 
 	const run = async (action: SessionAction, body?: object, confirmText?: string) => {
 		if (!id) return
-		if (confirmText && !window.confirm(confirmText)) return
+		if (confirmText && !(await AppDialog.confirm(confirmText))) return
 		setBusy(true)
 		setError(null)
 		try {

@@ -4,6 +4,7 @@ import { LIMITS } from '../../shared/limits'
 import { ApiError } from '../api'
 import { useAuth } from '../auth'
 import { Header } from '../components/Header'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { type BoardRow, createWhiteboard, usePublicWhiteboards } from '../lib/boards'
 import { useUser } from '../lib/users'
 
@@ -80,7 +81,7 @@ export function Boards() {
 				</section>
 
 				{error && <p className="error">ボードを読み込めませんでした。</p>}
-				{!error && boards === null && <p className="muted">読み込み中…</p>}
+				{!error && boards === null && <LoadingOverlay />}
 
 				{boards && (
 					<section className="card">

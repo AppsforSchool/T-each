@@ -20,7 +20,6 @@ export function Header() {
 					<NavLink to="/" end>
 						ホーム
 					</NavLink>
-					<NavLink to="/boards">公開ホワイトボード</NavLink>
 				</nav>
 			</div>
 			<div className="user-data">
