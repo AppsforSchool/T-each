@@ -39,11 +39,6 @@
 	height: 100%;
 	background-color: #fff;
 	border-radius: var(--radius-full);
-	/* 読み込みの進みの目安：最初は速く、だんだんゆっくり、9割まで進む（終わったら、オーバーレイごと消える） */
-	animation: loading-fill 6s cubic-bezier(0.1, 0.6, 0.3, 1) forwards;
-}
-@keyframes loading-fill {
-	to {
-		width: 90%;
-	}
+	/* 幅は、読み込みの実際の段階に合わせて、画面側（LoadingOverlay）が指定する */
+	transition: width 0.25s ease-out;
 }

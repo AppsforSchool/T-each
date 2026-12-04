@@ -81,7 +81,7 @@ export function Boards() {
 				</section>
 
 				{error && <p className="error">ボードを読み込めませんでした。</p>}
-				{!error && boards === null && <LoadingOverlay />}
+				{!error && boards === null && <LoadingOverlay text="公開ホワイトボードを読み込んでいます｡" percent={30} ceiling={85} />}
 
 				{boards && (
 					<section className="card">

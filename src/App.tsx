@@ -20,7 +20,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 export function App() {
 	const { user, loading } = useAuth()
 	useRecordTeachOpened()
-	if (loading) return <LoadingOverlay />
+	if (loading) return <LoadingOverlay text="Firebaseに接続しています｡" percent={10} ceiling={25} />
 	return (
 		<>
 			{user && <CallOverlay />}

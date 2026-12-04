@@ -34,6 +34,7 @@ export function Board({
 	role,
 	scope = 'sessions',
 	color,
+	onReady,
 }: {
 	/** セッションのID（scope が 'rooms' のときは、ルームのID） */
 	sessionId: string
@@ -41,6 +42,8 @@ export function Board({
 	scope?: 'sessions' | 'rooms' | 'boards'
 	/** カーソルの色。指定がなければ、role から決める */
 	color?: string
+	/** ボードの同期が、つながった（またはエラーになった）ときに、1回呼ばれる。読み込みの進みの表示に使う */
+	onReady?: () => void
 }) {
 	const { userId } = useAuth()
 	const me = useUser(userId)
@@ -59,6 +62,7 @@ export function Board({
 			userName={me.name}
 			cursorColor={color ?? CURSOR_COLOR[role ?? 'requester']}
 			scope={scope}
+			onReady={onReady}
 		/>
 	)
 }
@@ -75,12 +79,14 @@ function BoardInner({
 	userName,
 	cursorColor,
 	scope,
+	onReady,
 }: {
 	sessionId: string
 	userId: string
 	userName: string
 	cursorColor: string
 	scope: 'sessions' | 'rooms' | 'boards'
+	onReady?: () => void
 }) {
 	const getUri = useCallback(async () => {
 		const { token } = await apiFetch<{ token: string }>(`/api/${scope}/${sessionId}/board-token`, { method: 'POST' })
@@ -130,6 +136,14 @@ function BoardInner({
 
 	const user = useTldrawCurrentUser({ userPreferences, setUserPreferences })
 	const store = useSync({ uri: getUri, assets, users })
+
+	// 同期がつながった（または失敗した）ことを、1回だけ知らせる
+	const notified = useRef(false)
+	useEffect(() => {
+		if (notified.current || (store.status !== 'synced-remote' && store.status !== 'error')) return
+		notified.current = true
+		onReady?.()
+	}, [store.status, onReady])
 
 	// 編集があったら、最終更新時刻を書く（読み取り専用のときは、書かない）
 	const lastWrite = useRef(0)

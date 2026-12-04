@@ -1,6 +1,6 @@
 import type { Timestamp } from 'firebase/firestore'
 import { doc, onSnapshot } from 'firebase/firestore'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { BoardDoc } from '../../shared/types'
 import { ApiError, apiFetch } from '../api'
@@ -24,6 +24,14 @@ export function BoardPage() {
 	const [board, setBoard] = useState<BoardDoc<Timestamp> | null | 'notfound'>(null)
 	const [chatOpen, setChatOpen] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+	// ボードの同期がつながるまで、読み込みのオーバーレイを出す（つながらなくても、20秒で閉じる）
+	const [boardReady, setBoardReady] = useState(false)
+	const onBoardReady = useCallback(() => setBoardReady(true), [])
+	useEffect(() => {
+		setBoardReady(false)
+		const t = setTimeout(() => setBoardReady(true), 20_000)
+		return () => clearTimeout(t)
+	}, [id])
 	const owner = useUser(board && board !== 'notfound' ? board.ownerId : null)
 
 	useEffect(() => {
@@ -40,7 +48,7 @@ export function BoardPage() {
 		return (
 			<>
 				<Header />
-				<LoadingOverlay />
+				<LoadingOverlay text="ボードの情報を読み込んでいます｡" percent={30} ceiling={60} />
 			</>
 		)
 	if (board === 'notfound' || !userId)
@@ -88,6 +96,7 @@ export function BoardPage() {
 
 	return (
 		<FullScreen>
+			{!boardReady && <LoadingOverlay text="ボードに接続しています｡" percent={65} ceiling={92} />}
 			<div className="fs-bar">
 				<Link to="/boards" className="muted">
 					← 一覧
@@ -112,7 +121,7 @@ export function BoardPage() {
 			</div>
 			<div className={`fs-main ${chatOpen ? 'cover' : ''}`}>
 				<div className="fs-board">
-					<Board sessionId={id!} scope="boards" color={colorForUser(userId)} />
+					<Board sessionId={id!} scope="boards" color={colorForUser(userId)} onReady={onBoardReady} />
 				</div>
 				{chatOpen && (
 					<aside className="fs-chat">

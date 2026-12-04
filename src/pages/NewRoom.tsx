@@ -107,7 +107,7 @@ export function NewRoom() {
 				<input className="input" placeholder="名前で検索" value={query} onChange={(e) => setQuery(e.target.value)} />
 				{error && <p className="error">{error}</p>}
 				{loadError && <p className="error">ユーザーの一覧を読み込めませんでした。</p>}
-				{!loadError && filtered === null && <LoadingOverlay />}
+				{!loadError && filtered === null && <LoadingOverlay text="ユーザー一覧を読み込んでいます｡" percent={30} ceiling={85} />}
 				{filtered && filtered.length === 0 && <p className="muted">該当するユーザーがいません。</p>}
 
 				{filtered && filtered.length > 0 && (

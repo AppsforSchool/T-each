@@ -99,7 +99,7 @@ export function Home() {
 				</section>
 
 				{error && <p className="error">ルームを読み込めませんでした。</p>}
-				{!error && rooms === null && <LoadingOverlay />}
+				{!error && rooms === null && <LoadingOverlay text="ルーム一覧を読み込んでいます｡" percent={30} ceiling={85} />}
 
 				{invites.length > 0 && (
 					<section className="card">
