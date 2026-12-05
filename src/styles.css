@@ -1211,3 +1211,29 @@ body.no-scroll {
 .fs-chat-head {
 	gap: 0.5rem;
 }
+
+/* ポップアップの中に、いくつかのカードを縦に並べる（セッション画面の、依頼の内容・状態・操作） */
+.fs-pop.fs-pop-stack {
+	display: grid;
+	gap: 8px;
+	align-content: start;
+}
+
+/* アカウント（名前・アイコン）を押すと、プロフィールが開く（ProfileTap.tsx） */
+.profile-tap {
+	cursor: pointer;
+	border-radius: var(--radius-sm);
+}
+.profile-tap:hover {
+	opacity: 0.8;
+}
+.profile-tap:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+.logo-link {
+	text-decoration: none;
+	color: inherit;
+	display: inline-flex;
+}

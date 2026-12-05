@@ -84,7 +84,7 @@ const router = AutoRouter<IRequest, [env: Env, ctx: ExecutionContext]>({
 	.post('/api/sessions/:id/board-token', authed(issueBoardToken))
 	.post('/api/ice-servers', authed(iceServers))
 	.post('/api/push-config', authed(pushConfig))
-	.post('/api/rooms/:id/call/:action', authed(callAction))
+	.post('/api/sessions/:id/call/:action', authed(callAction))
 	// ボードの接続は、Firebaseのログインではなく、上のトークンで認証する（WebSocketはヘッダーを付けられないため）
 	.get('/api/board/:id/connect', boardConnect)
 	.post('/api/sessions/:id/:action', authed(sessionAction))

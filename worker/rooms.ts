@@ -103,9 +103,8 @@ async function mutateRoom(
 // ---------------------------------------------------------------------------------------
 
 /**
- * POST /api/rooms — ルームを始める。
- *   個人：{ type: 'direct', partnerId } 同じ2人のルームが、すでにあれば、新しくつくらず、そのルームを使う
- *   グループ：{ type: 'group', name, inviteeIds: [自分以外の2人以上] }
+ * POST /api/rooms — グループのルームを始める。{ type: 'group', name, inviteeIds: [自分以外の2人以上] }
+ * （個人のルームは、つくれない。個人とのやり取りは、依頼（セッション）から始める）
  */
 export async function createRoom(request: IRequest, env: FsEnv, who: { userId: string }): Promise<Response> {
 	const body = (await request.json().catch(() => ({}))) as {
@@ -117,59 +116,8 @@ export async function createRoom(request: IRequest, env: FsEnv, who: { userId: s
 	const me = who.userId
 
 	// ---- 個人 ----
-	if (body.type === 'direct') {
-		const partnerId = typeof body.partnerId === 'string' ? body.partnerId : ''
-		if (!partnerId || partnerId === me) return fail(400, 'bad_partner', '相手を選んでください')
-		if (!(await userExists(env, partnerId))) return fail(404, 'no_user', '相手のユーザーが見つかりません')
-
-		const directKey = [me, partnerId].sort().join('__')
-		const found = await fsQuery(env, 'teach_rooms', [['directKey', directKey]], 1)
-		if (found.length === 0) {
-			const roomId = crypto.randomUUID()
-			const now = new Date()
-			await fsBatch(env, [
-				{
-					type: 'create',
-					path: `teach_rooms/${roomId}`,
-					data: {
-						type: 'direct',
-						name: '',
-						hostId: me,
-						...lists([me], [partnerId], []),
-						directKey,
-						createdAt: now,
-						updatedAt: now,
-						lastActivityAt: now,
-						lastMessageAt: null,
-						lastMessageBy: null,
-						lastRead: {},
-					},
-				},
-			])
-			return Response.json({ roomId, existing: false }, { status: 201 })
-		}
-
-		// すでにある：状況に応じて、招待し直す・参加する・そのまま開く
-		const roomId = found[0].id
-		const res = await mutateRoom(env, roomId, (room, now): Plan | Response => {
-			const res = Response.json({ roomId, existing: true })
-			if (room.declinedIds.includes(me)) {
-				// 自分が辞退していたが、今度は自分から始めた＝参加する
-				return {
-					update: lists([...room.memberIds, me], room.invitedIds, room.declinedIds),
-					message: { kind: 'memberJoined', senderId: me },
-					res,
-				}
-			}
-			if (room.memberIds.includes(me) && room.declinedIds.includes(partnerId)) {
-				// 相手が辞退していた：もう一度、招待する
-				return { update: lists(room.memberIds, [...room.invitedIds, partnerId], room.declinedIds), res }
-			}
-			void now
-			return { update: {}, res } // 招待中・参加中：そのまま開く
-		})
-		return res
-	}
+	// 個人（1対1）とのやり取りは、依頼（セッション）から始める。個人のルームは、新しくつくれない。
+	if (body.type === 'direct') return fail(400, 'direct_unsupported', '個人とのやり取りは、「依頼」から始めてください')
 
 	// ---- グループ ----
 	if (body.type === 'group') {

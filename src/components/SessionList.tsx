@@ -8,11 +8,23 @@ import { db } from '../firebase'
 import { partnerIdOf, roleLabelOf, runSessionAction, STATUS_LABEL } from '../lib/sessions'
 import { AppDialog } from '../lib/appDialog'
 import { useUser } from '../lib/users'
+import { ProfileTap } from './ProfileTap'
 
 type Row = { id: string; data: SessionDoc<Timestamp> }
 
 const byCreated = (a: Row, b: Row) => b.data.createdAt.toMillis() - a.data.createdAt.toMillis()
 const byActivity = (a: Row, b: Row) => b.data.lastActivityAt.toMillis() - a.data.lastActivityAt.toMillis()
+
+/** 相手が最後にメッセージを送っていて、自分の既読より新しければ「新着」。古いデータには lastMessageBy が無い */
+export function isSessionUnread(data: SessionDoc<Timestamp>, userId: string | null): boolean {
+	const myRead = userId ? data.lastRead?.[userId] : undefined
+	return (
+		!!data.lastMessageBy &&
+		data.lastMessageBy !== userId &&
+		!!data.lastMessageAt &&
+		(!myRead || data.lastMessageAt.toMillis() > myRead.toMillis())
+	)
+}
 
 function SessionRow({ row, showResume }: { row: Row; showResume?: boolean }) {
 	const { userId } = useAuth()
@@ -42,10 +54,12 @@ function SessionRow({ row, showResume }: { row: Row; showResume?: boolean }) {
 
 	return (
 		<div className="user-row clickable" onClick={() => navigate(`/s/${row.id}`)}>
-			{partner?.imageUrl ? <img className="avatar" src={partner.imageUrl} alt="" /> : <div className="avatar" />}
+			<ProfileTap userId={partnerIdOf(data, userId)}>
+				{partner?.imageUrl ? <img className="avatar" src={partner.imageUrl} alt="" /> : <div className="avatar" />}
+			</ProfileTap>
 			<div className="user-row-text" style={{ flex: 1 }}>
 				<b>
-					{partner?.name ?? '…'} <span className={`badge ${data.status}`}>{STATUS_LABEL[data.status]}</span>{' '}
+					<ProfileTap userId={partnerIdOf(data, userId)}>{partner?.name ?? '…'}</ProfileTap> <span className={`badge ${data.status}`}>{STATUS_LABEL[data.status]}</span>{' '}
 					{unread && <span className="badge new">新着</span>}{' '}
 					<span className="muted">（{roleLabelOf(data, userId)}）</span>
 				</b>
@@ -80,8 +94,8 @@ function Section({ title, rows, showResume }: { title: ReactNode; rows: Row[]; s
 	)
 }
 
-// セッションの一覧。状態ごとに、セクションを分ける。リアルタイムに更新される。
-export function SessionList() {
+/** 自分が関わるセッションを、リアルタイムに取得する */
+export function useSessions(): { rows: Row[] | null; error: boolean } {
 	const { userId } = useAuth()
 	const [rows, setRows] = useState<Row[] | null>(null)
 	const [error, setError] = useState(false)
@@ -95,16 +109,12 @@ export function SessionList() {
 			() => setError(true)
 		)
 	}, [userId])
+	return { rows, error }
+}
 
-	if (error) return <p className="error">セッションを読み込めませんでした。</p>
-	if (rows === null) return <p className="muted">読み込み中…</p>
-	if (rows.length === 0)
-		return (
-			<section className="card">
-				<p className="muted">まだ依頼はありません。「ユーザー」から、依頼を送れます。</p>
-			</section>
-		)
-
+// 依頼・セッションの一覧。状態ごとに、セクションを分ける（1件もないときは、何も出さない）。
+export function SessionList({ rows }: { rows: Row[] }) {
+	const { userId } = useAuth()
 	const needsAction = rows.filter((r) => r.data.status === 'requested' && r.data.tutorId === userId).sort(byCreated)
 	const active = rows.filter((r) => r.data.status === 'active').sort(byActivity)
 	const waiting = rows.filter((r) => r.data.status === 'requested' && r.data.requesterId === userId).sort(byCreated)

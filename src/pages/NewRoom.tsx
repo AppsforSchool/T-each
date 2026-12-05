@@ -5,18 +5,19 @@ import { LIMITS } from '../../shared/limits'
 import { ApiError } from '../api'
 import { useAuth } from '../auth'
 import { Header } from '../components/Header'
+import { ProfileTap } from '../components/ProfileTap'
 import { LoadingOverlay } from '../components/LoadingOverlay'
 import { db } from '../firebase'
 import { hedged } from '../lib/hedged'
-import { startDirectRoom, startGroupRoom } from '../lib/rooms'
+import { startGroupRoom } from '../lib/rooms'
 
-type UserRow = { id: string; name: string; imageUrl?: string; profileText?: string }
+type UserRow = { id: string; name: string; imageUrl?: string; profileText?: string; no: number }
 
 // ルームをつくる画面。個人：相手を選んで始める。グループ：名前をつけ、自分以外の2人以上を選んで始める。
 export function NewRoom() {
 	const { userId } = useAuth()
 	const navigate = useNavigate()
-	const [kind, setKind] = useState<'direct' | 'group'>('direct')
+	const kind = 'group' as const // 個人とのやり取りは、「依頼」から始める。ここでは、グループだけをつくる
 	const [users, setUsers] = useState<UserRow[] | null>(null)
 	const [loadError, setLoadError] = useState(false)
 	const [query, setQuery] = useState('')
@@ -37,10 +38,11 @@ export function NewRoom() {
 								name: typeof x.name === 'string' && x.name ? x.name : d.id,
 								imageUrl: typeof x.imageUrl === 'string' ? x.imageUrl : undefined,
 								profileText: typeof x.profileText === 'string' ? x.profileText : undefined,
+								no: Number.isFinite(Number(x.no)) && x.no !== null && x.no !== undefined && x.no !== '' ? Number(x.no) : Number.POSITIVE_INFINITY,
 							}
 						})
 						.filter((u) => u.id !== userId)
-						.sort((a, b) => a.name.localeCompare(b.name, 'ja'))
+						.sort((a, b) => (a.no === b.no ? a.name.localeCompare(b.name, 'ja') : a.no - b.no)) // no の小さい順（no が無い人は、最後）
 				)
 			)
 			.catch(() => setLoadError(true))
@@ -73,19 +75,9 @@ export function NewRoom() {
 			<Header />
 			<main className="page">
 				<section className="card">
-					<h2>新しいルームをつくる</h2>
-					<div className="ws-tabs" style={{ marginTop: 8 }}>
-						<button className={kind === 'direct' ? 'on' : ''} onClick={() => setKind('direct')}>
-							個人（1対1）
-						</button>
-						<button className={kind === 'group' ? 'on' : ''} onClick={() => setKind('group')}>
-							グループ
-						</button>
-					</div>
+					<h2>グループをつくる</h2>
 					<p className="muted" style={{ marginTop: 8 }}>
-						{kind === 'direct'
-							? '相手を1人選んで、始めます。相手が承認すると、相手も参加できます。同じ相手とのルームは、1つだけです。'
-							: `名前をつけて、自分以外の${LIMITS.groupMinInvitees}人以上（最大${maxPick}人）を選びます。招待された人が承認すると、参加できます。`}
+						{`名前をつけて、自分以外の${LIMITS.groupMinInvitees}人以上（最大${maxPick}人）を選びます。招待された人が承認すると、参加できます。`}
 					</p>
 
 					{kind === 'group' && (
@@ -114,21 +106,19 @@ export function NewRoom() {
 					<div className="card user-list">
 						{filtered.map((u) => (
 							<div className="user-row" key={u.id}>
-								{u.imageUrl ? <img className="avatar" src={u.imageUrl} alt="" /> : <div className="avatar" />}
+								<ProfileTap userId={u.id}>
+									{u.imageUrl ? <img className="avatar" src={u.imageUrl} alt="" /> : <div className="avatar" />}
+								</ProfileTap>
 								<div className="user-row-text" style={{ flex: 1 }}>
-									<b>{u.name}</b>
+									<ProfileTap userId={u.id}>
+										<b>{u.name}</b>
+									</ProfileTap>
 									{u.profileText && <p className="muted clamp">{u.profileText}</p>}
 								</div>
-								{kind === 'direct' ? (
-									<button className="btn small" disabled={busy} onClick={() => run(() => startDirectRoom(u.id))}>
-										始める
-									</button>
-								) : (
-									<label className="check">
-										<input type="checkbox" checked={selected.includes(u.id)} onChange={() => toggle(u.id)} />
-										<span>選ぶ</span>
-									</label>
-								)}
+								<label className="check">
+									<input type="checkbox" checked={selected.includes(u.id)} onChange={() => toggle(u.id)} />
+									<span>選ぶ</span>
+								</label>
 							</div>
 						))}
 					</div>

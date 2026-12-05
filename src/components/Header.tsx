@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { AccountMenu } from './AccountDrawer'
 import { CallBar } from './CallOverlay'
 
@@ -15,12 +15,10 @@ export function Header() {
 		<div className="app-top">
 		<header className="app-header">
 			<div className="title-area">
-				<Logo />
-				<nav className="nav">
-					<NavLink to="/" end>
-						ホーム
-					</NavLink>
-				</nav>
+				{/* ロゴを押すと、ホームに戻る */}
+				<Link to="/" className="logo-link" aria-label="ホームに戻る">
+					<Logo />
+				</Link>
 			</div>
 			<div className="user-data">
 				<AccountMenu />

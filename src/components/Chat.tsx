@@ -17,6 +17,7 @@ import { ApiError, apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { db } from '../firebase'
 import { useUser } from '../lib/users'
+import { ProfileTap } from './ProfileTap'
 
 type Msg = { id: string; data: MessageDoc<Timestamp> }
 
@@ -53,7 +54,11 @@ function Bubble({ m, mine, onDelete }: { m: MessageDoc<Timestamp>; mine: boolean
 	return (
 		<div className={`chat-row ${mine ? 'mine' : ''}`}>
 			<div className="chat-bubble-wrap">
-				{!mine && <span className="chat-name">{sender?.name ?? '…'}</span>}
+				{!mine && (
+					<span className="chat-name">
+						<ProfileTap userId={m.senderId}>{sender?.name ?? '…'}</ProfileTap>
+					</span>
+				)}
 				<div className="chat-bubble">{m.text}</div>
 				<span className="chat-time">
 					{time}

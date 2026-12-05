@@ -9,6 +9,7 @@ import { Board } from '../components/Board'
 import { Chat } from '../components/Chat'
 import { FullScreen } from '../components/FullScreen'
 import { Header } from '../components/Header'
+import { ProfileTap } from '../components/ProfileTap'
 import { LoadingOverlay } from '../components/LoadingOverlay'
 import { db } from '../firebase'
 import { renameWhiteboard } from '../lib/boards'
@@ -59,7 +60,7 @@ export function BoardPage() {
 					<section className="card">
 						<p>ボードが見つかりません。削除された可能性があります。</p>
 						<p style={{ marginTop: 8 }}>
-							<Link to="/boards">公開ホワイトボードへ</Link>
+							<Link to="/">ホームへ</Link>
 						</p>
 					</section>
 				</main>
@@ -80,7 +81,7 @@ export function BoardPage() {
 		if (!(await AppDialog.confirm('このボードを削除しますか？\nコメントも、すべて消えます。', { danger: true, okText: '削除する' }))) return
 		try {
 			await apiFetch(`/api/boards/${id}/delete`, { method: 'POST' })
-			navigate('/boards')
+			navigate('/')
 		} catch (e) {
 			setError(e instanceof ApiError ? e.message : '削除できませんでした')
 		}
@@ -98,11 +99,11 @@ export function BoardPage() {
 		<FullScreen>
 			{!boardReady && <LoadingOverlay text="ボードに接続しています｡" percent={65} ceiling={92} />}
 			<div className="fs-bar">
-				<Link to="/boards" className="muted">
+				<Link to="/" className="muted">
 					← 一覧
 				</Link>
 				<b className="fs-title clamp1">{board.title}</b>
-				<span className="muted fs-sub">{isOwner ? 'あなたのボード' : `${owner?.name ?? '…'}さん・見るだけ`}</span>
+				<span className="muted fs-sub">{isOwner ? 'あなたのボード' : <><ProfileTap userId={board.ownerId}>{owner?.name ?? '…'}さん</ProfileTap>・見るだけ</>}</span>
 				<span className="spacer" />
 				{error && <span className="error">{error}</span>}
 				{isOwner && (

@@ -4,6 +4,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LIMITS } from '../../shared/limits'
 import { ApiError, apiFetch } from '../api'
 import { Header } from '../components/Header'
+import { ProfileTap } from '../components/ProfileTap'
+import { LoadingOverlay } from '../components/LoadingOverlay'
 import { db } from '../firebase'
 import { hedged } from '../lib/hedged'
 import { prepareImage } from '../lib/image'
@@ -91,7 +93,7 @@ export function NewRequest() {
 		<>
 			<Header />
 			<main className="page">
-				{tutor === null && <p className="muted">読み込み中…</p>}
+				{tutor === null && <LoadingOverlay text="相手の情報を読み込んでいます｡" percent={30} ceiling={85} />}
 				{tutor === 'notfound' && (
 					<div className="card">
 						<p>相手が見つかりません。</p>
@@ -103,10 +105,14 @@ export function NewRequest() {
 				{tutor && tutor !== 'notfound' && (
 					<div className="card form">
 						<div className="profile-row">
-							{tutor.imageUrl ? <img className="avatar" src={tutor.imageUrl} alt="" /> : <div className="avatar" />}
+							<ProfileTap userId={tutor.id}>
+								{tutor.imageUrl ? <img className="avatar" src={tutor.imageUrl} alt="" /> : <div className="avatar" />}
+							</ProfileTap>
 							<div>
 								<p className="muted">依頼する相手</p>
-								<b>{tutor.name}</b>
+								<ProfileTap userId={tutor.id}>
+									<b>{tutor.name}</b>
+								</ProfileTap>
 							</div>
 						</div>
 

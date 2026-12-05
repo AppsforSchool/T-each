@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useCall } from '../lib/CallContext'
 import { useUser } from '../lib/users'
+import { ProfileTap } from './ProfileTap'
 
 function Elapsed({ since }: { since: Date | null }) {
 	const [, setN] = useState(0)
@@ -38,8 +39,12 @@ export function CallOverlay() {
 
 			{c.phase === 'incoming' && (
 				<div className="call-incoming" role="alertdialog" aria-label="着信">
-					{partner?.imageUrl ? <img className="call-avatar" src={partner.imageUrl} alt="" /> : <div className="call-avatar" />}
-					<p className="call-incoming-name">{name}さん</p>
+					<ProfileTap userId={c.partnerId}>
+						{partner?.imageUrl ? <img className="call-avatar" src={partner.imageUrl} alt="" /> : <div className="call-avatar" />}
+					</ProfileTap>
+					<p className="call-incoming-name">
+						<ProfileTap userId={c.partnerId}>{name}さん</ProfileTap>
+					</p>
 					<p className="muted">から、通話の着信です</p>
 					<div className="call-incoming-actions">
 						<button className="btn call-reject" disabled={c.working} onClick={() => void c.reject()}>
@@ -51,7 +56,7 @@ export function CallOverlay() {
 							onClick={async () => {
 								const id = c.sessionId
 								await c.answer()
-								if (id) navigate(`/r/${id}`)
+								if (id) navigate(`/s/${id}`)
 							}}
 						>
 							応答
@@ -71,7 +76,7 @@ export function CallBar() {
 	const here = useLocation().pathname
 	const partner = useUser(c.partnerId)
 	const name = partner?.name ?? '…'
-	const onSessionPage = c.sessionId !== null && here === `/r/${c.sessionId}`
+	const onSessionPage = c.sessionId !== null && here === `/s/${c.sessionId}`
 	return (
 		<>
 		{(c.phase === 'calling' ||
@@ -82,16 +87,24 @@ export function CallBar() {
 			<>
 				<div className={`call-bar ${c.phase}`}>
 					<div className="call-bar-text">
-						{c.phase === 'calling' && <b>{name}さんを呼び出し中…</b>}
-						{c.phase === 'connecting' && <b>{name}さんと接続中…</b>}
+						{c.phase === 'calling' && <b>
+							<ProfileTap userId={c.partnerId}>{name}さん</ProfileTap>を呼び出し中…
+						</b>}
+						{c.phase === 'connecting' && <b>
+							<ProfileTap userId={c.partnerId}>{name}さん</ProfileTap>と接続中…
+						</b>}
 						{c.phase === 'connected' && (
 							<b>
-								通話中：{name}さん <Elapsed since={c.callStartedAt} />
+								通話中：<ProfileTap userId={c.partnerId}>{name}さん</ProfileTap> <Elapsed since={c.callStartedAt} />
 								{!c.hasMic && '（聞くだけ）'}
 							</b>
 						)}
-						{c.phase === 'reconnecting' && <b>再接続中…（{name}さん）</b>}
-						{c.phase === 'orphan' && <b>{name}さんとの通話が、つながっていません</b>}
+						{c.phase === 'reconnecting' && <b>
+							再接続中…（<ProfileTap userId={c.partnerId}>{name}さん</ProfileTap>）
+						</b>}
+						{c.phase === 'orphan' && <b>
+							<ProfileTap userId={c.partnerId}>{name}さん</ProfileTap>との通話が、つながっていません
+						</b>}
 						{c.phase === 'connected' && c.route && <span className="call-route">{c.route}</span>}
 					</div>
 					<div className="call-bar-actions">
@@ -106,7 +119,7 @@ export function CallBar() {
 							</button>
 						)}
 						{!onSessionPage && c.sessionId && (
-							<Link className="btn small ghost" to={`/r/${c.sessionId}`}>
+							<Link className="btn small ghost" to={`/s/${c.sessionId}`}>
 								開く
 							</Link>
 						)}

@@ -6,8 +6,8 @@ import type { RoomDoc } from '../../shared/types'
 import { ApiError, apiFetch } from '../api'
 import { useAuth } from '../auth'
 import { Header } from '../components/Header'
+import { ProfileTap } from '../components/ProfileTap'
 import { Board } from '../components/Board'
-import { CallButton } from '../components/CallButton'
 import { Chat } from '../components/Chat'
 import { FullScreen } from '../components/FullScreen'
 import { LoadingOverlay } from '../components/LoadingOverlay'
@@ -20,9 +20,13 @@ function PersonRow({ id, state, isHost, isMe }: { id: string; state: 'member' | 
 	const u = useUser(id)
 	return (
 		<div className="user-row">
-			{u?.imageUrl ? <img className="avatar" src={u.imageUrl} alt="" /> : <div className="avatar" />}
+			<ProfileTap userId={id}>
+				{u?.imageUrl ? <img className="avatar" src={u.imageUrl} alt="" /> : <div className="avatar" />}
+			</ProfileTap>
 			<div className="user-row-text" style={{ flex: 1 }}>
-				<b>{u?.name ?? '…'}</b> {isMe && <span className="muted">（あなた）</span>}
+				<ProfileTap userId={id}>
+					<b>{u?.name ?? '…'}</b>
+				</ProfileTap> {isMe && <span className="muted">（あなた）</span>}
 				{isHost && <span className="muted"> ホスト</span>}
 			</div>
 			{state === 'member' && <span className="badge active">参加中</span>}
@@ -184,7 +188,6 @@ export function RoomPage() {
 						<div className="fs-chat-head">
 							<b>チャット</b>
 							<span className="spacer" />
-							{room.type === 'direct' && partnerId && room.memberIds.includes(partnerId) && <CallButton sessionId={id!} />}
 							<button className="btn ghost small" onClick={() => setChatOpen(false)}>
 								閉じる
 							</button>

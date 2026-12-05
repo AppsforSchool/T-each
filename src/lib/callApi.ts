@@ -7,7 +7,7 @@ export type CallResult = { ok: true; status: CallStatus; callId?: string }
 
 /** 通話の状態を変える（すべて、Worker経由） */
 export function callRequest(sessionId: string, action: CallAction, body: object = {}) {
-	return apiFetch<CallResult>(`/api/rooms/${sessionId}/call/${action}`, {
+	return apiFetch<CallResult>(`/api/sessions/${sessionId}/call/${action}`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(body),
