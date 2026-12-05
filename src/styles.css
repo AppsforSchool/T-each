@@ -1237,3 +1237,26 @@ body.no-scroll {
 	color: inherit;
 	display: inline-flex;
 }
+
+/* ---- 作成ボタン（依頼する・グループをつくる・公開ホワイトボードをつくる）：コンテナに入れず、ボタンだけを置く ---- */
+.create-btn {
+	justify-self: start;
+	padding: 0.7rem 1.4rem;
+	font-size: 0.95rem;
+	box-shadow: var(--shadow-md);
+}
+/* モーダルの中身は、左寄せ（モーダルの枠は、中央寄せ） */
+.modal-body {
+	text-align: left;
+	display: grid;
+	gap: 0.8rem;
+}
+.modal-body.form {
+	gap: 1rem;
+}
+.picker-list {
+	display: flex;
+	flex-direction: column;
+	max-height: 40vh;
+	overflow-y: auto;
+}

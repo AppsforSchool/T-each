@@ -9,11 +9,8 @@ import { ProfileViewerHost } from './lib/profileViewer'
 import { useRecordTeachOpened } from './lib/teachOpened'
 import { Login } from './pages/Login'
 import { BoardPage } from './pages/BoardPage'
-import { NewRequest } from './pages/NewRequest'
-import { NewRoom } from './pages/NewRoom'
 import { RoomPage } from './pages/RoomPage'
 import { SessionPage } from './pages/SessionPage'
-import { Users } from './pages/Users'
 
 function RequireAuth({ children }: { children: ReactNode }) {
 	const { user } = useAuth()
@@ -27,19 +24,17 @@ export function App() {
 	return (
 		<>
 			{user && <CallOverlay />}
-			<AppDialogHost />
-			<ProfileViewerHost />
 		<Routes>
 			<Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
 			<Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
-			<Route path="/users" element={<RequireAuth><Users /></RequireAuth>} />
-			<Route path="/new" element={<RequireAuth><NewRequest /></RequireAuth>} />
 			<Route path="/s/:id" element={<RequireAuth><SessionPage /></RequireAuth>} />
 			<Route path="/b/:id" element={<RequireAuth><BoardPage /></RequireAuth>} />
-			<Route path="/rooms/new" element={<RequireAuth><NewRoom /></RequireAuth>} />
 			<Route path="/r/:id" element={<RequireAuth><RoomPage /></RequireAuth>} />
 			<Route path="*" element={<Navigate to="/" replace />} />
 		</Routes>
+			{/* モーダルより手前に出すため、ルートよりあとに置く */}
+			<ProfileViewerHost />
+			<AppDialogHost />
 		</>
 	)
 }

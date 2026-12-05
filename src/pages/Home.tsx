@@ -5,11 +5,14 @@ import { useAuth } from '../auth'
 import { Header } from '../components/Header'
 import { LoadingOverlay } from '../components/LoadingOverlay'
 import { BoardsPanel } from '../components/BoardsPanel'
+import { CreateBoardModal, CreateGroupModal, CreateRequestModal } from '../components/CreateModals'
 import { ProfileTap } from '../components/ProfileTap'
 import { SegmentedTabs } from '../components/SegmentedTabs'
 import { isSessionUnread, SessionList, useSessions } from '../components/SessionList'
 import { isUnread, respondToInvite, type RoomRow, typeLabel, useMyRooms, useRoomTitle } from '../lib/rooms'
 import { useUser } from '../lib/users'
+import { usePublicWhiteboards } from '../lib/boards'
+import { useAllUsers } from '../lib/allUsers'
 
 function InviteItem({ row }: { row: RoomRow }) {
 	const { userId } = useAuth()
@@ -97,9 +100,13 @@ const readTab = (): HomeTab => {
 //   公開ホワイトボード：みんなの公開ホワイトボードと、自分のボードをつくる画面。
 export function Home() {
 	const { userId } = useAuth()
-	const navigate = useNavigate()
 	const sessions = useSessions()
 	const { rooms, error: roomsError } = useMyRooms()
+	// ★ 3つのタブの中身と、「依頼する」「グループをつくる」で使うユーザー一覧を、ホームを開いた時点で、すべて読んでおく
+	//   （タブを切り替えたり、モーダルを開いたりするときに、読み込みを挟まないため）
+	const boards = usePublicWhiteboards()
+	const allUsers = useAllUsers()
+	const [create, setCreate] = useState<null | 'request' | 'group' | 'board'>(null)
 	const [tab, setTab] = useState<HomeTab>(readTab)
 	useEffect(() => {
 		try {
@@ -122,9 +129,9 @@ export function Home() {
 	)
 	const groupsBadge = invites.length > 0 || mine.some((r) => isUnread(r.data, userId))
 
-	const failed = sessions.error || roomsError
-	const loaded = (sessions.rows !== null ? 1 : 0) + (rooms !== null ? 1 : 0)
-	const loading = tab !== 'boards' && !failed && loaded < 2
+	const failed = sessions.error || roomsError || boards.error || allUsers.error
+	const loaded = [sessions.rows, rooms, boards.boards, allUsers.users].filter((x) => x !== null).length
+	const loading = !failed && loaded < 4
 
 	return (
 		<>
@@ -140,22 +147,20 @@ export function Home() {
 					onChange={setTab}
 				/>
 
-				{tab !== 'boards' && failed && <p className="error">読み込めませんでした。通信を確認して、再読み込みしてください。</p>}
+				{failed && <p className="error">読み込めませんでした。通信を確認して、再読み込みしてください。</p>}
 				{loading && (
 					<LoadingOverlay
-						text={loaded === 0 ? '依頼・グループを読み込んでいます｡' : '残りを読み込んでいます (1/2)｡'}
-						percent={30 + loaded * 30}
-						ceiling={40 + loaded * 40}
+						text={loaded === 0 ? '依頼・グループ・ボードを読み込んでいます｡' : `残りを読み込んでいます (${loaded}/4)｡`}
+						percent={25 + loaded * 15}
+						ceiling={35 + loaded * 15}
 					/>
 				)}
 
 				{tab === 'requests' && (
 					<>
-						<section className="card actions">
-							<button className="btn" onClick={() => navigate('/users')}>
-								依頼する
-							</button>
-						</section>
+						<button className="btn create-btn" onClick={() => setCreate('request')}>
+							＋ 依頼する
+						</button>
 						{sessions.rows && <SessionList rows={sessions.rows} />}
 						{sessions.rows && sessions.rows.length === 0 && (
 							<section className="card">
@@ -167,11 +172,9 @@ export function Home() {
 
 				{tab === 'groups' && (
 					<>
-						<section className="card actions">
-							<button className="btn" onClick={() => navigate('/rooms/new')}>
-								グループをつくる
-							</button>
-						</section>
+						<button className="btn create-btn" onClick={() => setCreate('group')}>
+							＋ グループをつくる
+						</button>
 						{invites.length > 0 && (
 							<section className="card">
 								<h2>グループの招待が届いています</h2>
@@ -198,8 +201,19 @@ export function Home() {
 					</>
 				)}
 
-				{tab === 'boards' && <BoardsPanel />}
+				{tab === 'boards' && (
+					<>
+						<button className="btn create-btn" onClick={() => setCreate('board')}>
+							＋ 公開ホワイトボードをつくる
+						</button>
+						<BoardsPanel boards={boards.boards} error={boards.error} />
+					</>
+				)}
 			</main>
+
+			{create === 'request' && <CreateRequestModal onClose={() => setCreate(null)} />}
+			{create === 'group' && <CreateGroupModal onClose={() => setCreate(null)} />}
+			{create === 'board' && <CreateBoardModal onClose={() => setCreate(null)} />}
 		</>
 	)
 }
