@@ -5,7 +5,7 @@ export function CallButton({ sessionId }: { sessionId: string }) {
 	const c = useCall()
 	if (c.phase === 'idle')
 		return (
-			<button className="btn small" disabled={c.working} onClick={() => void c.start(sessionId)}>
+			<button className="btn small" data-tour="call" disabled={c.working} onClick={() => void c.start(sessionId)}>
 				{c.working ? '準備中…' : '通話する'}
 			</button>
 		)

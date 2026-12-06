@@ -12,6 +12,8 @@ import { isSessionUnread, SessionList, useSessions } from '../components/Session
 import { isUnread, respondToInvite, type RoomRow, typeLabel, useMyRooms, useRoomTitle } from '../lib/rooms'
 import { useUser } from '../lib/users'
 import { usePublicWhiteboards } from '../lib/boards'
+import { usePageTour } from '../lib/tour'
+import { HOME_TOUR } from '../lib/tourDefs'
 import { useAllUsers } from '../lib/allUsers'
 
 function InviteItem({ row }: { row: RoomRow }) {
@@ -132,12 +134,15 @@ export function Home() {
 	const failed = sessions.error || roomsError || boards.error || allUsers.error
 	const loaded = [sessions.rows, rooms, boards.boards, allUsers.users].filter((x) => x !== null).length
 	const loading = !failed && loaded < 4
+	// 初めてなら、読み込みが終わってから、ホームのツアーを始める
+	usePageTour(HOME_TOUR, !loading && !failed)
 
 	return (
 		<>
 			<Header />
 			<main className="page">
 				<SegmentedTabs
+					tourId="home-tabs"
 					items={[
 						{ id: 'requests', label: '依頼', badge: requestsBadge },
 						{ id: 'groups', label: 'グループ', badge: groupsBadge },
@@ -158,7 +163,7 @@ export function Home() {
 
 				{tab === 'requests' && (
 					<>
-						<button className="btn create-btn" onClick={() => setCreate('request')}>
+						<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('request')}>
 							＋ 依頼する
 						</button>
 						{sessions.rows && <SessionList rows={sessions.rows} />}
@@ -172,7 +177,7 @@ export function Home() {
 
 				{tab === 'groups' && (
 					<>
-						<button className="btn create-btn" onClick={() => setCreate('group')}>
+						<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('group')}>
 							＋ グループをつくる
 						</button>
 						{invites.length > 0 && (
@@ -203,7 +208,7 @@ export function Home() {
 
 				{tab === 'boards' && (
 					<>
-						<button className="btn create-btn" onClick={() => setCreate('board')}>
+						<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('board')}>
 							＋ 公開ホワイトボードをつくる
 						</button>
 						<BoardsPanel boards={boards.boards} error={boards.error} />

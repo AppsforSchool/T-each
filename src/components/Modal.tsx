@@ -9,16 +9,18 @@ import './modal.css'
 
 const stack: symbol[] = []
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** onClose を省略すると、閉じられないモーダル（「×」も、背景を押して閉じることも、Esc も、できない）。入口の選択など、必ず選んでもらう場面で使う。 */
+export function Modal({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
 	const id = useRef(Symbol('modal'))
 	const closeRef = useRef(onClose)
 	closeRef.current = onClose
+	const close = () => closeRef.current?.()
 
 	useEffect(() => {
 		const me = id.current
 		stack.push(me)
 		const onKey = (e: globalThis.KeyboardEvent) => {
-			if (e.key === 'Escape' && stack[stack.length - 1] === me) closeRef.current()
+			if (e.key === 'Escape' && stack[stack.length - 1] === me) close()
 		}
 		document.addEventListener('keydown', onKey)
 		return () => {
@@ -31,18 +33,20 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 	const onCloseKey = (e: KeyboardEvent<HTMLSpanElement>) => {
 		if (e.key === 'Enter' || e.key === ' ') {
 			e.preventDefault()
-			onClose()
+			close()
 		}
 	}
 
 	return (
-		<div className="modal-overlay" onClick={onClose}>
+		<div className="modal-overlay" onClick={close}>
 			<div className="modal-content" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
 				<div className="modal-header">
 					<p className="title">{title}</p>
-					<span className="close-button" role="button" tabIndex={0} aria-label="閉じる" onClick={onClose} onKeyDown={onCloseKey}>
-						&times;
-					</span>
+					{onClose && (
+						<span className="close-button" role="button" tabIndex={0} aria-label="閉じる" onClick={onClose} onKeyDown={onCloseKey}>
+							&times;
+						</span>
+					)}
 				</div>
 				{children}
 			</div>

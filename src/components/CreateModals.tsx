@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type ClipboardEvent, type DragEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LIMITS } from '../../shared/limits'
 import { ApiError, apiFetch } from '../api'
@@ -29,12 +29,13 @@ export function CreateRequestModal({ onClose }: { onClose: () => void }) {
 	const [picked, setPicked] = useState<Picked[]>([])
 	const [busy, setBusy] = useState(false)
 	const [status, setStatus] = useState('')
+	const [dragging, setDragging] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 
 	// 選んだ画像の、プレビュー用URLを片付ける
 	useEffect(() => () => picked.forEach((p) => URL.revokeObjectURL(p.preview)), [picked])
 
-	const addFiles = (files: FileList | null) => {
+	const addFiles = (files: FileList | File[] | null) => {
 		if (!files) return
 		const room = LIMITS.maxImagesPerRequest - picked.length
 		const next = Array.from(files)
@@ -43,6 +44,27 @@ export function CreateRequestModal({ onClose }: { onClose: () => void }) {
 			.map((file) => ({ file, preview: URL.createObjectURL(file) }))
 		setPicked([...picked, ...next])
 	}
+	// ドラッグ＆ドロップ（ファイルだけを受ける）
+	const onDragOver = (e: DragEvent<HTMLElement>) => {
+		if (busy || !Array.from(e.dataTransfer.types).includes('Files')) return
+		e.preventDefault() // これをしないと、ブラウザが、画像を開いてしまう
+		setDragging(true)
+	}
+	const onDrop = (e: DragEvent<HTMLElement>) => {
+		if (!Array.from(e.dataTransfer.types).includes('Files')) return
+		e.preventDefault()
+		setDragging(false)
+		if (!busy) addFiles(e.dataTransfer.files)
+	}
+	// 貼り付け（コピーした画像・スクリーンショットを、Ctrl+V / ⌘+V）
+	const onPaste = (e: ClipboardEvent<HTMLElement>) => {
+		if (busy) return
+		const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'))
+		if (files.length === 0) return // 文字の貼り付けは、そのまま
+		e.preventDefault()
+		addFiles(files)
+	}
+
 	const removeAt = (i: number) => {
 		URL.revokeObjectURL(picked[i].preview)
 		setPicked(picked.filter((_, j) => j !== i))
@@ -105,7 +127,7 @@ export function CreateRequestModal({ onClose }: { onClose: () => void }) {
 	const canSubmit = !busy && (text.trim() !== '' || picked.length > 0)
 	return (
 		<Modal title="依頼する" onClose={busy ? () => {} : onClose}>
-			<div className="modal-body form">
+			<div className="modal-body form" onPaste={onPaste} onDragOver={onDragOver} onDrop={onDrop}>
 				<div className="profile-row">
 					<ProfileTap userId={tutor.id}>{tutor.imageUrl ? <img className="avatar" src={tutor.imageUrl} alt="" /> : <div className="avatar" />}</ProfileTap>
 					<div style={{ flex: 1 }}>
@@ -127,7 +149,7 @@ export function CreateRequestModal({ onClose }: { onClose: () => void }) {
 					</span>
 				</label>
 
-				<div>
+				<div className={`dropzone ${dragging ? 'dragging' : ''}`} onDragLeave={() => setDragging(false)}>
 					<span className="label">画像（{LIMITS.maxImagesPerRequest}枚まで）</span>
 					<div className="thumbs">
 						{picked.map((p, i) => (
@@ -155,6 +177,7 @@ export function CreateRequestModal({ onClose }: { onClose: () => void }) {
 							</label>
 						)}
 					</div>
+					<p className="dropzone-hint">ここに画像をドラッグ＆ドロップするか、「＋」で選びます。コピーした画像は、貼り付け（Ctrl+V）もできます。</p>
 				</div>
 
 				<label>

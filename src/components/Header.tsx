@@ -10,21 +10,28 @@ export function Logo() {
 	)
 }
 
-export function Header() {
+/** guest：アカウントなし（試し利用）のとき。アカウント情報の代わりに「ログイン」を出し、通話の帯は出さない。 */
+export function Header({ guest = false }: { guest?: boolean }) {
 	return (
 		<div className="app-top">
 		<header className="app-header">
 			<div className="title-area">
 				{/* ロゴを押すと、ホームに戻る */}
-				<Link to="/" className="logo-link" aria-label="ホームに戻る">
+				<Link to="/" className="logo-link" aria-label="ホームに戻る" data-tour="logo">
 					<Logo />
 				</Link>
 			</div>
 			<div className="user-data">
-				<AccountMenu />
+				{guest ? (
+					<Link to="/login" className="btn small">
+						ログイン
+					</Link>
+				) : (
+					<AccountMenu />
+				)}
 			</div>
 		</header>
-		<CallBar />
+		{!guest && <CallBar />}
 		</div>
 	)
 }

@@ -12,6 +12,8 @@ import { FullScreen } from '../components/FullScreen'
 import { Header } from '../components/Header'
 import { ProfileTap } from '../components/ProfileTap'
 import { LoadingOverlay } from '../components/LoadingOverlay'
+import { usePageTour } from '../lib/tour'
+import { SESSION_TOUR } from '../lib/tourDefs'
 import { db } from '../firebase'
 import { partnerIdOf, roleLabelOf, runSessionAction, type SessionAction, STATUS_LABEL } from '../lib/sessions'
 import { AppDialog } from '../lib/appDialog'
@@ -35,6 +37,9 @@ export function SessionPage() {
 		const t = setTimeout(() => setBoardReady(true), 20_000)
 		return () => clearTimeout(t)
 	}, [id])
+	// 初めて開いたとき、ボードがつながったあとに、ツアーを始める（ボードとチャットがある状態のときだけ）
+	const workspaceState = !!s && s !== 'notfound' && (s.status === 'active' || (s.status === 'ended' && !!s.approvedAt))
+	usePageTour(workspaceState ? SESSION_TOUR : null, workspaceState && boardReady)
 
 	useEffect(() => {
 		if (!id) return
@@ -256,20 +261,22 @@ export function SessionPage() {
 		<FullScreen>
 			{!boardReady && <LoadingOverlay text="ボードに接続しています｡" percent={65} ceiling={92} />}
 			<div className="fs-bar">
+				<Link to="/" className="btn ghost small">
+					ホームへ
+				</Link>
 				{/* 相手の名前を押すと、依頼の内容・状態・操作が、ポップアップで出る */}
-				<button className="fs-title-btn" onClick={() => setInfoOpen((o) => !o)} aria-expanded={infoOpen}>
+				<button className="fs-title-btn" data-tour="title" onClick={() => setInfoOpen((o) => !o)} aria-expanded={infoOpen}>
 					<b className="clamp1">{name}</b>
 					<span className={`badge ${s.status}`}>{STATUS_LABEL[s.status]}</span>
-					<span className="fs-title-caret">{infoOpen ? '▲' : '▼'}</span>
 				</button>
 				<span className="spacer" />
-				<button className="btn small" onClick={() => setChatOpen((o) => !o)}>
+				<button className="btn small" data-tour="chat-toggle" onClick={() => setChatOpen((o) => !o)}>
 					チャット{!chatOpen && unread && <span className="dot" />}
 				</button>
 			</div>
 
 			<div className={`fs-main ${chatOpen || infoOpen ? 'cover' : ''}`}>
-				<div className="fs-board">
+				<div className="fs-board" data-tour="board">
 					<Board sessionId={id!} role={role} onReady={onBoardReady} />
 				</div>
 

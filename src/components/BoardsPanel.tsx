@@ -3,7 +3,6 @@ import { LIMITS } from '../../shared/limits'
 import { useAuth } from '../auth'
 import { type BoardRow } from '../lib/boards'
 import { useUser } from '../lib/users'
-import { ProfileTap } from './ProfileTap'
 
 function BoardItem({ row, mine }: { row: BoardRow; mine: boolean }) {
 	const navigate = useNavigate()
@@ -15,11 +14,7 @@ function BoardItem({ row, mine }: { row: BoardRow; mine: boolean }) {
 					<b>{row.data.title}</b>
 				</p>
 				<p className="muted">
-					{mine ? (
-						'あなたのボード'
-					) : (
-						<ProfileTap userId={row.data.ownerId}>{owner?.name ?? '…'}さん</ProfileTap>
-					)}
+					{mine ? 'あなたのボード' : `${owner?.name ?? '…'}さん`}
 					　{row.data.lastActivityAt.toDate().toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' })} 更新
 				</p>
 			</div>

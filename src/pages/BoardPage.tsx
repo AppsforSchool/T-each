@@ -11,6 +11,8 @@ import { FullScreen } from '../components/FullScreen'
 import { Header } from '../components/Header'
 import { ProfileTap } from '../components/ProfileTap'
 import { LoadingOverlay } from '../components/LoadingOverlay'
+import { usePageTour } from '../lib/tour'
+import { boardTour } from '../lib/tourDefs'
 import { db } from '../firebase'
 import { renameWhiteboard } from '../lib/boards'
 import { colorForUser } from '../lib/rooms'
@@ -33,6 +35,10 @@ export function BoardPage() {
 		const t = setTimeout(() => setBoardReady(true), 20_000)
 		return () => clearTimeout(t)
 	}, [id])
+	// 初めて開いたとき、ボードがつながったあとに、ツアーを始める
+	const boardLoaded = !!board && board !== 'notfound'
+	const ownerView = boardLoaded && !!userId && board.ownerId === userId
+	usePageTour(boardLoaded ? boardTour(ownerView) : null, boardLoaded && boardReady)
 	const owner = useUser(board && board !== 'notfound' ? board.ownerId : null)
 
 	useEffect(() => {
@@ -107,21 +113,21 @@ export function BoardPage() {
 				<span className="spacer" />
 				{error && <span className="error">{error}</span>}
 				{isOwner && (
-					<>
+					<span className="fs-owner-actions" data-tour="owner-actions">
 						<button className="btn ghost small" onClick={rename}>
 							名前を変更
 						</button>
 						<button className="btn ghost small" onClick={remove}>
 							削除
 						</button>
-					</>
+					</span>
 				)}
-				<button className="btn small" onClick={() => setChatOpen((o) => !o)}>
+				<button className="btn small" data-tour="chat-toggle" onClick={() => setChatOpen((o) => !o)}>
 					{chatOpen ? 'コメントを閉じる' : 'コメント'}
 				</button>
 			</div>
 			<div className={`fs-main ${chatOpen ? 'cover' : ''}`}>
-				<div className="fs-board">
+				<div className="fs-board" data-tour="board">
 					<Board sessionId={id!} scope="boards" color={colorForUser(userId)} onReady={onBoardReady} />
 				</div>
 				{chatOpen && (

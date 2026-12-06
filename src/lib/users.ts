@@ -10,6 +10,8 @@ export type UserInfo = {
 	profileText?: string
 	/** 管理者か（users_random の isAdmin）。管理者は、ユーザー一覧を見られ、他の人のプロフィールも編集できる */
 	isAdmin?: boolean
+	/** ツアーを見た記録（teachTourSeen）。キーは、ツアーの種類（home・session・group・board） */
+	tourSeen?: Record<string, boolean>
 	/** 読み込みに失敗して、IDを名前の代わりにしている状態（あとで、自動で読み直す） */
 	loadFailed?: boolean
 }
@@ -36,6 +38,7 @@ export function loadUser(id: string): Promise<UserInfo> {
 						imageUrl: typeof d?.imageUrl === 'string' && d.imageUrl ? d.imageUrl : undefined,
 						profileText: typeof d?.profileText === 'string' ? d.profileText : '',
 						isAdmin: d?.isAdmin === true,
+						tourSeen: d?.teachTourSeen && typeof d.teachTourSeen === 'object' ? (d.teachTourSeen as Record<string, boolean>) : {},
 					}
 				} catch {
 					await new Promise((r) => setTimeout(r, 800 * (attempt + 1)))

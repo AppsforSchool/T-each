@@ -8,7 +8,6 @@ import { db } from '../firebase'
 import { partnerIdOf, roleLabelOf, runSessionAction, STATUS_LABEL } from '../lib/sessions'
 import { AppDialog } from '../lib/appDialog'
 import { useUser } from '../lib/users'
-import { ProfileTap } from './ProfileTap'
 
 type Row = { id: string; data: SessionDoc<Timestamp> }
 
@@ -54,12 +53,10 @@ function SessionRow({ row, showResume }: { row: Row; showResume?: boolean }) {
 
 	return (
 		<div className="user-row clickable" onClick={() => navigate(`/s/${row.id}`)}>
-			<ProfileTap userId={partnerIdOf(data, userId)}>
-				{partner?.imageUrl ? <img className="avatar" src={partner.imageUrl} alt="" /> : <div className="avatar" />}
-			</ProfileTap>
+			{partner?.imageUrl ? <img className="avatar" src={partner.imageUrl} alt="" /> : <div className="avatar" />}
 			<div className="user-row-text" style={{ flex: 1 }}>
 				<b>
-					<ProfileTap userId={partnerIdOf(data, userId)}>{partner?.name ?? '…'}</ProfileTap> <span className={`badge ${data.status}`}>{STATUS_LABEL[data.status]}</span>{' '}
+					{partner?.name ?? '…'} <span className={`badge ${data.status}`}>{STATUS_LABEL[data.status]}</span>{' '}
 					{unread && <span className="badge new">新着</span>}{' '}
 					<span className="muted">（{roleLabelOf(data, userId)}）</span>
 				</b>

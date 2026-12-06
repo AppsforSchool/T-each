@@ -1214,9 +1214,27 @@ body.no-scroll {
 
 /* ポップアップの中に、いくつかのカードを縦に並べる（セッション画面の、依頼の内容・状態・操作） */
 .fs-pop.fs-pop-stack {
-	display: grid;
-	gap: 8px;
-	align-content: start;
+	/* 中のカード（状態・依頼の内容・操作）を、1つの白い入れ物にまとめ、細いグレーの横棒で区切る */
+	display: block;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-lg);
+	padding: 0.2rem 1rem;
+}
+.fs-pop-stack > * {
+	margin: 0;
+	padding: 0.9rem 0;
+	border-top: 1px solid var(--border);
+}
+.fs-pop-stack > :first-child {
+	border-top: none;
+}
+.fs-pop-stack > .card {
+	background: transparent;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
 }
 
 /* アカウント（名前・アイコン）を押すと、プロフィールが開く（ProfileTap.tsx） */
@@ -1240,7 +1258,9 @@ body.no-scroll {
 
 /* ---- 作成ボタン（依頼する・グループをつくる・公開ホワイトボードをつくる）：コンテナに入れず、ボタンだけを置く ---- */
 .create-btn {
-	justify-self: start;
+	/* コンテナ（一覧のカード）と同じ幅にそろえる */
+	justify-self: stretch;
+	width: 100%;
 	padding: 0.7rem 1.4rem;
 	font-size: 0.95rem;
 	box-shadow: var(--shadow-md);
@@ -1259,4 +1279,67 @@ body.no-scroll {
 	flex-direction: column;
 	max-height: 40vh;
 	overflow-y: auto;
+}
+
+/* 画像のドラッグ＆ドロップ・貼り付けの受け口（依頼を作るモーダル） */
+.dropzone {
+	border: 1.5px dashed var(--border);
+	border-radius: var(--radius-md);
+	padding: 0.7rem;
+	transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.dropzone.dragging {
+	background: var(--primary-soft);
+	border-color: var(--primary);
+}
+.dropzone-hint {
+	font-size: 0.78rem;
+	color: var(--text-muted);
+	margin-top: 0.4rem;
+}
+
+/* ---- 入口のモーダル・試し利用 ---- */
+.entry-bg {
+	position: fixed;
+	inset: 0;
+	background: var(--bg);
+}
+.entry-account {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+	text-align: center;
+}
+.entry-list {
+	display: grid;
+	gap: 0.7rem;
+	padding-left: 1.2rem;
+	font-size: 0.92rem;
+	line-height: 1.6;
+}
+.trial-note {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 5;
+	max-width: calc(100% - 16px);
+	padding: 0.25rem 0.8rem;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+	background: rgba(255, 255, 255, 0.92);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-full);
+	box-shadow: var(--shadow-sm);
+	white-space: nowrap;
+}
+.trial-note a {
+	color: var(--primary-dark);
+	font-weight: 700;
+}
+
+.fs-owner-actions {
+	display: inline-flex;
+	gap: 0.6rem;
 }

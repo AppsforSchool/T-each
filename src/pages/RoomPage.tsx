@@ -11,6 +11,8 @@ import { Board } from '../components/Board'
 import { Chat } from '../components/Chat'
 import { FullScreen } from '../components/FullScreen'
 import { LoadingOverlay } from '../components/LoadingOverlay'
+import { usePageTour } from '../lib/tour'
+import { GROUP_TOUR } from '../lib/tourDefs'
 import { db } from '../firebase'
 import { colorForUser, isUnread, partnerIdOf, respondToInvite, startDirectRoom, typeLabel, useRoomTitle } from '../lib/rooms'
 import { AppDialog } from '../lib/appDialog'
@@ -64,6 +66,9 @@ export function RoomPage() {
 		const t = setTimeout(() => setBoardReady(true), 20_000)
 		return () => clearTimeout(t)
 	}, [id])
+	// 初めて開いたとき、ボードがつながったあとに、ツアーを始める（参加しているグループのときだけ）
+	const isMemberView = !!room && room !== 'notfound' && !!userId && room.memberIds.includes(userId)
+	usePageTour(isMemberView ? GROUP_TOUR : null, isMemberView && boardReady)
 	const title = useRoomTitle(room && room !== 'notfound' ? room : { type: 'direct', name: '', directKey: null }, userId)
 	const host = useUser(room && room !== 'notfound' ? room.hostId : null)
 
@@ -166,20 +171,20 @@ export function RoomPage() {
 			{!boardReady && <LoadingOverlay text="ボードに接続しています｡" percent={65} ceiling={92} />}
 			<div className="fs-bar">
 				{/* グループ名（個人は相手の名前）を押すと、種類・メンバー・操作が、ポップアップで出る */}
-				<button className="fs-title-btn" onClick={() => setPeopleOpen((o) => !o)} aria-expanded={peopleOpen}>
+				<button className="fs-title-btn" data-tour="title" onClick={() => setPeopleOpen((o) => !o)} aria-expanded={peopleOpen}>
 					<b className="clamp1">{title}</b>
 					<span className="fs-title-caret">{peopleOpen ? '▲' : '▼'}</span>
 					{(room.invitedIds.length > 0 || partnerDeclined) && <span className="dot" />}
 				</button>
 				<span className="spacer" />
 				{error && <span className="error">{error}</span>}
-				<button className="btn small" onClick={() => setChatOpen((o) => !o)}>
+				<button className="btn small" data-tour="chat-toggle" onClick={() => setChatOpen((o) => !o)}>
 					チャット{!chatOpen && isUnread(room, userId) && <span className="dot" />}
 				</button>
 			</div>
 
 			<div className={`fs-main ${chatOpen || peopleOpen ? 'cover' : ''}`}>
-				<div className="fs-board">
+				<div className="fs-board" data-tour="board">
 					<Board sessionId={id!} scope="rooms" color={colorForUser(userId)} onReady={onBoardReady} />
 				</div>
 

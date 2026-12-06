@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth'
+import { replayTour } from '../lib/tour'
 import { useUser } from '../lib/users'
 import { ProfileModal } from './ProfileModal'
 import { UserListModal } from './UserListModal'
@@ -24,7 +25,7 @@ export function AccountMenu() {
 
 	return (
 		<>
-			<button className="account-button" onClick={() => setOpen(true)}>
+			<button className="account-button" data-tour="account" onClick={() => setOpen(true)}>
 				アカウント情報
 			</button>
 
@@ -60,6 +61,16 @@ export function AccountMenu() {
 							}}
 						>
 							プロフィールをみる
+						</button>
+						<button
+							className="drawer-button"
+							onClick={() => {
+								setOpen(false)
+								// パネルが閉じ終わってから、いま開いている画面の使い方を、もう一度、見せる
+								setTimeout(replayTour, 400)
+							}}
+						>
+							使い方を見る
 						</button>
 						{me?.isAdmin && (
 							<button

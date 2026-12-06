@@ -2,6 +2,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } fr
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 import { LOGIN_DOMAIN } from './config'
 import { auth } from './firebase'
+import { markContinued } from './lib/entry'
 import { logoutPush } from './lib/push'
 
 type AuthState = {
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		loading,
 		login: async (id, password) => {
 			await signInWithEmailAndPassword(auth, `${id.trim()}@${LOGIN_DOMAIN}`, password)
+			markContinued(id.trim()) // いま、自分で入力してログインした＝確認は、不要
 		},
 		logout: async () => {
 			await logoutPush()
