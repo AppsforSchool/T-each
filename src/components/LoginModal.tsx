@@ -1,8 +1,13 @@
 import { useState } from 'react'
 import { useAuth } from '../auth'
-import { Logo } from '../components/Header'
+import { Modal } from './Modal'
 
-export function Login() {
+/**
+ * ログインのモーダル。既存のサイトと同じIDとパスワードで、ログインする。
+ * 「×」を押す（または背景・Esc）と、onClose が呼ばれる（アプリ側で、「ようこそ」のモーダルに戻す）。
+ * ログインに成功すると、アプリ全体が、ログイン済みの表示に切り替わる。
+ */
+export function LoginModal({ onClose }: { onClose: () => void }) {
 	const { login } = useAuth()
 	const [id, setId] = useState('')
 	const [password, setPassword] = useState('')
@@ -10,23 +15,21 @@ export function Login() {
 	const [busy, setBusy] = useState(false)
 
 	const submit = async () => {
+		if (busy || !id || !password) return
 		setBusy(true)
 		setError(null)
 		try {
 			await login(id, password)
 		} catch (e) {
 			setError('ログインできませんでした（' + ((e as { code?: string }).code ?? '不明なエラー') + '）')
-		} finally {
 			setBusy(false)
 		}
+		// 成功したときは、このモーダルごと、画面が切り替わる
 	}
 
 	return (
-		<div className="login-wrap">
-			<div className="card login-card">
-				<div>
-					<Logo />
-				</div>
+		<Modal title="ログイン" onClose={busy ? undefined : onClose}>
+			<div className="modal-body">
 				<p className="muted">既存のサイトと同じIDとパスワードでログインします。</p>
 				<input
 					className="input"
@@ -35,6 +38,8 @@ export function Login() {
 					onChange={(e) => setId(e.target.value)}
 					autoCapitalize="off"
 					autoCorrect="off"
+					autoFocus
+					disabled={busy}
 				/>
 				<input
 					className="input"
@@ -42,13 +47,14 @@ export function Login() {
 					type="password"
 					value={password}
 					onChange={(e) => setPassword(e.target.value)}
-					onKeyDown={(e) => e.key === 'Enter' && id && password && submit()}
+					onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && submit()}
+					disabled={busy}
 				/>
 				<button className="btn" onClick={submit} disabled={busy || !id || !password}>
 					{busy ? 'ログイン中…' : 'ログイン'}
 				</button>
 				{error && <p className="error">{error}</p>}
 			</div>
-		</div>
+		</Modal>
 	)
 }

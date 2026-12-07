@@ -38,6 +38,7 @@ export const LIMITS = {
 	autoDeclineDays: 30, // 返答がない依頼は、作成から30日で、自動的に拒否扱いになる（仮）
 	autoEndDays: 30, // active のセッションは、最終更新から30日で、自動的に終了する（仮）
 	autoDeleteDays: 30, // ended / declined は、30日後に削除する（仮）
+	cronSubrequestBudget: 40, // 自動処理の1回の実行で使う、外部への通信の回数の上限（無料プランは、1回の実行で50回まで。余裕を残す）
 
 	// 通話
 	ringSeconds: 60, // 呼び出し時間（仮）

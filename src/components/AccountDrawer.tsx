@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { ApiError, apiFetch } from '../api'
 import { useAuth } from '../auth'
+import type { CleanupReport } from '../../shared/types'
+import { AppDialog } from '../lib/appDialog'
 import { replayTour } from '../lib/tour'
 import { useUser } from '../lib/users'
 import { ProfileModal } from './ProfileModal'
@@ -14,6 +17,28 @@ export function AccountMenu() {
 	// プロフィールのモーダル（userId：開く人。edit：編集モードで開くか）と、ユーザー一覧のモーダル
 	const [profile, setProfile] = useState<{ userId: string; edit: boolean } | null>(null)
 	const [listOpen, setListOpen] = useState(false)
+
+	// 管理者：自動処理を、手動で実行する。先に、対象の件数だけを確認して、実行するかを選ぶ
+	const runCleanup = async () => {
+		setOpen(false)
+		try {
+			const check = await apiFetch<CleanupReport>('/api/admin/cleanup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dryRun: true }) })
+			const f = check.found
+			const total = f.autoDeclined + f.autoEnded + f.deleted + f.uploadsCleaned
+			const summary = `自動拒否：${f.autoDeclined}件\n自動終了：${f.autoEnded}件\n削除：${f.deleted}件\n未使用のアップロードの整理：${f.uploadsCleaned}件`
+			if (total === 0) return void (await AppDialog.alert('いま、処理の対象は、ありません。\n\n' + summary))
+			if (!(await AppDialog.confirm('次の処理を、実行しますか？\n\n' + summary, { danger: true, okText: '実行する' }))) return
+			const r = await apiFetch<CleanupReport>('/api/admin/cleanup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dryRun: false }) })
+			const d = r.done
+			await AppDialog.alert(
+				`実行しました。\n\n自動拒否：${d.autoDeclined}件\n自動終了：${d.autoEnded}件\n削除：${d.deleted}件\n整理：${d.uploadsCleaned}件` +
+					(r.budgetExhausted ? '\n\n※ 一度に処理できる量の上限に達しました。残りは、翌日の自動処理で行います。' : '') +
+					(r.errors.length ? `\n\n失敗：${r.errors.length}件\n${r.errors.slice(0, 3).join('\n')}` : '')
+			)
+		} catch (e) {
+			await AppDialog.alert(e instanceof ApiError ? e.message : '自動処理を実行できませんでした')
+		}
+	}
 
 	// Esc キーで閉じる
 	useEffect(() => {
@@ -83,10 +108,16 @@ export function AccountMenu() {
 								ユーザー一覧
 							</button>
 						)}
+						{me?.isAdmin && (
+							<button className="drawer-button" onClick={runCleanup}>
+								自動処理を実行（管理者）
+							</button>
+						)}
 						<button
 							className="drawer-button logout"
 							disabled={busy}
 							onClick={async () => {
+								if (!(await AppDialog.confirm('ログアウトしますか？', { danger: true, okText: 'ログアウト' }))) return
 								setBusy(true)
 								try {
 									await logout()

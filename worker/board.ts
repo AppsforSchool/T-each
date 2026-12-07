@@ -32,6 +32,11 @@ export async function ensureBoard(env: BoardEnv, sessionId: string, s: SessionDa
 	})
 }
 
+/** ボードのデータ（Durable Objectの保存領域）を、すべて削除し、接続も切る。何度呼んでも、同じ結果になる。自動削除（M7）や、ルーム・ボードの削除で使う。 */
+export async function deleteBoardData(env: BoardEnv, boardId: string): Promise<void> {
+	await boardStub(env, boardId).deleteBoard()
+}
+
 /** 権限が変わったとき（終了・再開）に、全接続を切って、再接続（＝新しいトークン）を促す。失敗しても処理は止めない。 */
 export async function kickBoard(env: BoardEnv, sessionId: string): Promise<void> {
 	try {

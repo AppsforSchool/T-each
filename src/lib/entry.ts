@@ -18,3 +18,15 @@ export function markContinued(userId: string) {
 		// 保存できなくても、使える
 	}
 }
+
+// ログアウトした直後かどうか。ログアウトしたときは、「ようこそ」ではなく、試し利用の画面の上に、ログインのモーダルを出す。
+let justLoggedOut = false
+export const setJustLoggedOut = () => {
+	justLoggedOut = true
+}
+/** 一度だけ読める（読むと、目印は消える） */
+export function takeJustLoggedOut(): boolean {
+	const v = justLoggedOut
+	justLoggedOut = false
+	return v
+}

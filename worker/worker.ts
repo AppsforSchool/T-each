@@ -2,6 +2,7 @@ import { AutoRouter, error, type IRequest } from 'itty-router'
 import { verifyFirebaseIdToken } from './firebaseAuth'
 import { boardConnect, issueBoardToken } from './board'
 import { callAction, iceServers } from './calls'
+import { adminCleanup, runDailyCleanup } from './cron'
 import { uploadImage, uploadSessionImage } from './images'
 import { sendMessage } from './messages'
 import { pushConfig } from './push'
@@ -64,6 +65,7 @@ const router = AutoRouter<IRequest, [env: Env, ctx: ExecutionContext]>({
 	},
 })
 	.post('/api/images', authed(uploadImage))
+	.post('/api/admin/cleanup', authed(adminCleanup))
 	.post('/api/boards', authed(createBoard))
 	.post('/api/boards/:id/rename', authed(renameBoard))
 	.post('/api/boards/:id/messages', authed(sendBoardMessage))
@@ -105,6 +107,11 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
 }
 
 export default {
+	// 毎日1回、Cron Triggers（wrangler.toml の [triggers]）から呼ばれる。自動拒否・自動終了・削除・整理（worker/cron.ts）
+	async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+		ctx.waitUntil(runDailyCleanup(env).then(() => undefined))
+	},
+
 	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		if (request.method === 'OPTIONS') {
 			return new Response(null, { status: 204, headers: corsHeaders(request, env) })

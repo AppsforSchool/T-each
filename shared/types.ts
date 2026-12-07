@@ -166,3 +166,14 @@ export type BoardDoc<T = Date> = {
 	lastMessageAt: T | null
 	lastMessageBy: string | null
 }
+
+/** 自動処理（M7）の結果。POST /api/admin/cleanup の返り値と、teach_system/lastCleanup の中身 */
+export type CleanupCounts = { autoDeclined: number; autoEnded: number; deleted: number; uploadsCleaned: number }
+export type CleanupReport = {
+	dryRun: boolean
+	ranAt: string
+	found: CleanupCounts // 対象になった件数
+	done: CleanupCounts // 実際に処理した件数
+	budgetExhausted: boolean // 外部通信の回数の上限に達して、翌日に回したか
+	errors: string[]
+}

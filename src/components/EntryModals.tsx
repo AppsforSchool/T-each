@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { markContinued } from '../lib/entry'
 import { useUser } from '../lib/users'
@@ -53,8 +52,7 @@ export function ContinueAccountModal({ userId, onContinue }: { userId: string; o
 }
 
 /** 未ログインのとき。アカウントなしで、ボードを試すか、ログインするか。 */
-export function GuestEntryModal({ onGuest }: { onGuest: () => void }) {
-	const navigate = useNavigate()
+export function GuestEntryModal({ onGuest, onLogin }: { onGuest: () => void; onLogin: () => void }) {
 	return (
 		<Modal title="T-eachへようこそ">
 			<div className="modal-body">
@@ -62,7 +60,7 @@ export function GuestEntryModal({ onGuest }: { onGuest: () => void }) {
 				<button className="btn" onClick={onGuest}>
 					アカウントなしで利用する
 				</button>
-				<button className="btn ghost" onClick={() => navigate('/login')}>
+				<button className="btn ghost" onClick={onLogin}>
 					ログイン
 				</button>
 			</div>

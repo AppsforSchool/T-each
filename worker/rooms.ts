@@ -2,7 +2,7 @@ import type { IRequest } from 'itty-router'
 import { LIMITS } from '../shared/limits'
 import type { RoomType, SystemKind } from '../shared/types'
 import type { BoardEnv } from './board'
-import { kickBoard } from './board'
+import { deleteBoardData } from './board'
 import { signBoardToken } from './boardToken'
 import type { FsData, FsEnv, FsOp } from './firestore'
 import { fsBatch, fsGet, fsQuery } from './firestore'
@@ -326,6 +326,10 @@ export async function deleteRoom(request: IRequest, env: BoardEnv, who: { userId
 		{ type: 'delete', path: `teach_rooms/${roomId}/images/${id}` },
 	])
 	await fsBatch(env, [{ type: 'delete', path: `teach_rooms/${roomId}` }])
-	await kickBoard(env, roomId)
+	try {
+		await deleteBoardData(env, roomId) // ボードのデータも消す（失敗しても、ルームの削除は、済んでいる）
+	} catch (e) {
+		console.error('deleteBoardData failed', e)
+	}
 	return Response.json({ ok: true })
 }

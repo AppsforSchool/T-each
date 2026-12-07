@@ -1343,3 +1343,15 @@ body.no-scroll {
 	display: inline-flex;
 	gap: 0.6rem;
 }
+
+.trial-login {
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: 700;
+	color: var(--primary-dark);
+	background: none;
+	border: none;
+	padding: 0;
+	cursor: pointer;
+	text-decoration: underline;
+}

@@ -11,7 +11,7 @@ export function Logo() {
 }
 
 /** guest：アカウントなし（試し利用）のとき。アカウント情報の代わりに「ログイン」を出し、通話の帯は出さない。 */
-export function Header({ guest = false }: { guest?: boolean }) {
+export function Header({ guest = false, onLogin }: { guest?: boolean; onLogin?: () => void }) {
 	return (
 		<div className="app-top">
 		<header className="app-header">
@@ -23,9 +23,9 @@ export function Header({ guest = false }: { guest?: boolean }) {
 			</div>
 			<div className="user-data">
 				{guest ? (
-					<Link to="/login" className="btn small">
+					<button className="btn small" onClick={onLogin}>
 						ログイン
-					</Link>
+					</button>
 				) : (
 					<AccountMenu />
 				)}
