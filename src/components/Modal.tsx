@@ -48,7 +48,8 @@ export function Modal({ title, onClose, children }: { title: string; onClose?: (
 						</span>
 					)}
 				</div>
-				{children}
+				{/* 見出し（タイトルと「×」）は固定し、中身だけが、スクロールする */}
+				<div className="modal-scroll">{children}</div>
 			</div>
 		</div>
 	)

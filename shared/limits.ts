@@ -30,6 +30,10 @@ export const LIMITS = {
 	groupMinInvitees: 2, // グループをつくるときに、選ぶ人数の下限（自分を除く）
 	groupMaxMembers: 10, // グループの人数の上限（ホストを含む）
 
+	// 意見・要望
+	feedbackMaxChars: 500,
+	feedbackRateLimit: { max: 5, windowSeconds: 3600 }, // 1人が、1時間に送れる件数
+
 	// 公開ホワイトボード（仮）
 	boardTitleMaxChars: 40, // ボードの名前
 	maxWhiteboardsPerUser: 10, // 1人がつくれる、公開ホワイトボードの数

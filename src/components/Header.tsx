@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AccountMenu } from './AccountDrawer'
+import { FeedbackModal } from './FeedbackModals'
 import { CallBar } from './CallOverlay'
 
 export function Logo() {
@@ -12,6 +14,7 @@ export function Logo() {
 
 /** guest：アカウントなし（試し利用）のとき。アカウント情報の代わりに「ログイン」を出し、通話の帯は出さない。 */
 export function Header({ guest = false, onLogin }: { guest?: boolean; onLogin?: () => void }) {
+	const [feedbackOpen, setFeedbackOpen] = useState(false)
 	return (
 		<div className="app-top">
 		<header className="app-header">
@@ -27,11 +30,17 @@ export function Header({ guest = false, onLogin }: { guest?: boolean; onLogin?: 
 						ログイン
 					</button>
 				) : (
-					<AccountMenu />
+					<>
+						<button className="account-button feedback-button" onClick={() => setFeedbackOpen(true)}>
+							意見・要望
+						</button>
+						<AccountMenu />
+					</>
 				)}
 			</div>
 		</header>
 		{!guest && <CallBar />}
+		{feedbackOpen && <FeedbackModal onClose={() => setFeedbackOpen(false)} />}
 		</div>
 	)
 }

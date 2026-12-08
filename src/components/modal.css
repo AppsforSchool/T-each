@@ -17,12 +17,15 @@
 }
 .modal-content {
 	background: var(--surface);
-	padding: 1.5rem;
 	border-radius: var(--radius-lg);
 	width: 100%;
 	max-width: 500px;
 	max-height: 85vh;
-	overflow-y: auto;
+	/* 見出しを固定するため、枠自体は、スクロールさせない。中身（.modal-scroll）だけが、スクロールする */
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	padding: 0;
 	text-align: center;
 	box-shadow: var(--shadow-lg);
 	animation: pop-in 0.2s var(--ease);
@@ -41,9 +44,17 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	margin-bottom: 1.25rem;
-	padding-bottom: 1rem;
+	flex-shrink: 0; /* 固定 */
+	margin: 0;
+	padding: 1.1rem 1.5rem 0.9rem;
+	background: var(--surface);
 	border-bottom: 1px solid var(--border);
+}
+.modal-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 1.1rem 1.5rem 1.5rem;
 }
 .modal-content .title {
 	font-size: 1.1rem;

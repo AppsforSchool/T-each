@@ -1355,3 +1355,106 @@ body.no-scroll {
 	cursor: pointer;
 	text-decoration: underline;
 }
+
+/* ---- 意見・要望 ---- */
+.user-data {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.feedback-button {
+	background: transparent;
+	border: 1.5px solid var(--primary-soft);
+}
+@media (max-width: 420px) {
+	.account-button {
+		padding: 0.45rem 0.65rem;
+		font-size: 0.75rem;
+	}
+}
+.feedback-row {
+	padding: 0.8rem 0;
+	border-bottom: 1px solid var(--border);
+}
+.feedback-row:last-child {
+	border-bottom: none;
+}
+.feedback-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+.feedback-time {
+	margin-left: auto;
+}
+.feedback-text {
+	margin-top: 0.4rem;
+	font-size: 0.92rem;
+	line-height: 1.6;
+	word-break: break-word;
+}
+
+/* ---- ボードの読み込み中・つながらないときの表示 ---- */
+.board-status {
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	background: var(--surface);
+	color: var(--text-muted);
+	font-size: 0.95rem;
+	text-align: center;
+	padding: 1rem;
+}
+.board-spinner {
+	width: 28px;
+	height: 28px;
+	border: 3px solid var(--border);
+	border-top-color: var(--primary);
+	border-radius: var(--radius-full);
+	animation: board-spin 0.8s linear infinite;
+}
+@keyframes board-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ---- ログインの「QRコードで入力」（他のサイトと同じ見た目） ---- */
+.qr-link {
+	justify-self: start;
+	font-family: inherit;
+	font-weight: 700;
+	font-size: 0.85rem;
+	color: var(--primary-dark);
+	background: none;
+	border: none;
+	padding: 0;
+	cursor: pointer;
+	text-decoration: underline;
+	text-decoration-style: dotted;
+	text-underline-offset: 2px;
+}
+.qr-link:hover:not(:disabled) {
+	opacity: 0.7;
+}
+.qr-reader {
+	width: 100%;
+	max-width: 500px;
+	margin: 0 auto;
+	border-radius: var(--radius-md);
+	overflow: hidden;
+}
+.qr-failed {
+	font-weight: 700;
+	font-size: 1.05rem;
+	text-align: center;
+}
+.qr-trademark {
+	font-size: 0.72rem;
+	text-align: center;
+}

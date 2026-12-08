@@ -10,7 +10,7 @@ import { TourOverlay } from './components/TourOverlay'
 import { LoadingOverlay } from './components/LoadingOverlay'
 import { AppDialogHost } from './lib/appDialog'
 import { ProfileViewerHost } from './lib/profileViewer'
-import { hasContinued, takeJustLoggedOut } from './lib/entry'
+import { hasContinued } from './lib/entry'
 import { useRecordTeachOpened } from './lib/teachOpened'
 import { TrialBoard } from './pages/TrialBoard'
 import { BoardPage } from './pages/BoardPage'
@@ -30,26 +30,20 @@ function Recorder() {
 
 /**
  * 未ログインのときの入口。
- *   ・初めて：「ようこそ」（アカウントなしで利用する／ログイン）
- *   ・ログイン：モーダルで行う。「×」を押すと、「ようこそ」に戻る
- *   ・ログアウトした直後：試し利用の画面の上に、ログインのモーダルを出した状態にする
+ *   ・最初（ログアウトした直後も）：「ようこそ」（アカウントなしで利用する／ログイン）
+ *   ・ログインは、モーダルで行う。「×」を押すと、開く前の画面に戻る
+ *     （「ようこそ」から開いたなら「ようこそ」、試し利用の画面から開いたなら、その試し利用の画面）
  */
 function GuestFlow() {
-	// ログアウトした直後かどうかは、最初の1回だけ、読む
-	const [fromLogout] = useState(takeJustLoggedOut)
-	const [stage, setStage] = useState<'ask' | 'notice' | 'board'>(fromLogout ? 'board' : 'ask')
-	const [loginOpen, setLoginOpen] = useState(fromLogout)
-	const closeLogin = () => {
-		setLoginOpen(false)
-		setStage('ask') // 「×」を押したら、「ようこそ」のモーダルに戻る
-	}
+	const [stage, setStage] = useState<'ask' | 'notice' | 'board'>('ask')
+	const [loginOpen, setLoginOpen] = useState(false)
 
 	return (
 		<>
 			{stage === 'board' ? <TrialBoard onLogin={() => setLoginOpen(true)} /> : <div className="entry-bg" />}
 			{!loginOpen && stage === 'ask' && <GuestEntryModal onGuest={() => setStage('notice')} onLogin={() => setLoginOpen(true)} />}
 			{!loginOpen && stage === 'notice' && <GuestNoticeModal onStart={() => setStage('board')} />}
-			{loginOpen && <LoginModal onClose={closeLogin} />}
+			{loginOpen && <LoginModal onClose={() => setLoginOpen(false)} />}
 		</>
 	)
 }

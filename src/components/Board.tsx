@@ -165,6 +165,19 @@ function BoardInner({
 	return (
 		<div className="board-wrap">
 			<Tldraw store={store} user={user} licenseKey={TLDRAW_LICENSE_KEY} onMount={onMount} />
+			{/* ボードの内容が届くまで（つながるまで）は、ボードの上に「読み込み中…」を出す */}
+			{store.status === 'loading' && (
+				<div className="board-status" role="status">
+					<span className="board-spinner" aria-hidden="true" />
+					<p>ボードを読み込み中…</p>
+				</div>
+			)}
+			{store.status === 'error' && (
+				<div className="board-status" role="alert">
+					<p>ボードにつながりませんでした。</p>
+					<p className="muted">通信を確認して、ページを再読み込みしてください。</p>
+				</div>
+			)}
 		</div>
 	)
 }

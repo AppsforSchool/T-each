@@ -3,6 +3,7 @@ import { verifyFirebaseIdToken } from './firebaseAuth'
 import { boardConnect, issueBoardToken } from './board'
 import { callAction, iceServers } from './calls'
 import { adminCleanup, runDailyCleanup } from './cron'
+import { listFeedback, submitFeedback } from './feedback'
 import { uploadImage, uploadSessionImage } from './images'
 import { sendMessage } from './messages'
 import { pushConfig } from './push'
@@ -66,6 +67,8 @@ const router = AutoRouter<IRequest, [env: Env, ctx: ExecutionContext]>({
 })
 	.post('/api/images', authed(uploadImage))
 	.post('/api/admin/cleanup', authed(adminCleanup))
+	.post('/api/admin/feedback', authed(listFeedback))
+	.post('/api/feedback', authed(submitFeedback))
 	.post('/api/boards', authed(createBoard))
 	.post('/api/boards/:id/rename', authed(renameBoard))
 	.post('/api/boards/:id/messages', authed(sendBoardMessage))

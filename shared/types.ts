@@ -177,3 +177,11 @@ export type CleanupReport = {
 	budgetExhausted: boolean // 外部通信の回数の上限に達して、翌日に回したか
 	errors: string[]
 }
+
+/** 意見・要望（teach_feedback/{id}）。書き込み・読み取りは、Workerだけ。管理者は、Worker経由で、一覧を見られる。 */
+export type FeedbackItem = {
+	id: string
+	userId: string
+	text: string
+	createdAt: string // ISO形式の日時
+}

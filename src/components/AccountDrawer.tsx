@@ -5,6 +5,7 @@ import type { CleanupReport } from '../../shared/types'
 import { AppDialog } from '../lib/appDialog'
 import { replayTour } from '../lib/tour'
 import { useUser } from '../lib/users'
+import { FeedbackListModal } from './FeedbackModals'
 import { ProfileModal } from './ProfileModal'
 import { UserListModal } from './UserListModal'
 
@@ -17,6 +18,7 @@ export function AccountMenu() {
 	// プロフィールのモーダル（userId：開く人。edit：編集モードで開くか）と、ユーザー一覧のモーダル
 	const [profile, setProfile] = useState<{ userId: string; edit: boolean } | null>(null)
 	const [listOpen, setListOpen] = useState(false)
+	const [feedbackListOpen, setFeedbackListOpen] = useState(false)
 
 	// 管理者：自動処理を、手動で実行する。先に、対象の件数だけを確認して、実行するかを選ぶ
 	const runCleanup = async () => {
@@ -109,6 +111,17 @@ export function AccountMenu() {
 							</button>
 						)}
 						{me?.isAdmin && (
+							<button
+								className="drawer-button"
+								onClick={() => {
+									setOpen(false)
+									setFeedbackListOpen(true)
+								}}
+							>
+								意見・要望の一覧
+							</button>
+						)}
+						{me?.isAdmin && (
 							<button className="drawer-button" onClick={runCleanup}>
 								自動処理を実行（管理者）
 							</button>
@@ -131,6 +144,7 @@ export function AccountMenu() {
 					</div>
 				</div>
 			</aside>
+			{feedbackListOpen && <FeedbackListModal onClose={() => setFeedbackListOpen(false)} />}
 			{listOpen && <UserListModal onClose={() => setListOpen(false)} onOpenProfile={(id) => setProfile({ userId: id, edit: false })} />}
 			{profile && <ProfileModal key={`${profile.userId}-${profile.edit}`} userId={profile.userId} startEdit={profile.edit} onClose={() => setProfile(null)} />}
 		</>
