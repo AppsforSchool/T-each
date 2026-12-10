@@ -6,6 +6,7 @@ import { deleteBoardData } from './board'
 import { signBoardToken } from './boardToken'
 import type { FsData, FsEnv, FsOp } from './firestore'
 import { fsBatch, fsGet, fsQuery } from './firestore'
+import { isAdminUser } from './admin'
 import { fail } from './http'
 import { imgbbUpload, type ImgEnv, readImageFile } from './images'
 
@@ -260,10 +261,16 @@ export async function sendRoomMessage(request: IRequest, env: FsEnv, who: { user
 /** POST /api/rooms/:id/board-token — ボードへの接続用トークン（参加している人だけ。書き込み可）。 */
 export async function issueRoomBoardToken(request: IRequest, env: BoardEnv, who: { userId: string }): Promise<Response> {
 	const roomId = String(request.params.id ?? '')
-	if (!(await getMemberRoom(env, roomId, who.userId))) return notFound()
+	// 参加者は、書き込み可。参加していない管理者（「閲覧」のとき）は、読み取り専用
+	let readonly = false
+	if (!(await getMemberRoom(env, roomId, who.userId))) {
+		const exists = ID_PATTERN.test(roomId) && !!(await fsGet(env, `teach_rooms/${roomId}`))
+		if (!exists || !(await isAdminUser(env, who.userId))) return notFound()
+		readonly = true
+	}
 	const exp = Math.floor(Date.now() / 1000) + BOARD_TOKEN_SECONDS
-	const token = await signBoardToken({ roomId, userId: who.userId, readonly: false, exp }, env.BOARD_TOKEN_SECRET)
-	return Response.json({ token, readonly: false, expiresIn: BOARD_TOKEN_SECONDS })
+	const token = await signBoardToken({ roomId, userId: who.userId, readonly, exp }, env.BOARD_TOKEN_SECRET)
+	return Response.json({ token, readonly, expiresIn: BOARD_TOKEN_SECONDS })
 }
 
 /**

@@ -17,6 +17,7 @@ import 'tldraw/tldraw.css'
 import { LIMITS } from '../../shared/limits'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
+import { useViewOnly } from '../lib/viewAs'
 import { API_BASE, TLDRAW_LICENSE_KEY } from '../config'
 import { db } from '../firebase'
 import { AppDialog } from '../lib/appDialog'
@@ -135,7 +136,9 @@ function BoardInner({
 	}, [userPrefsAtom])
 
 	const user = useTldrawCurrentUser({ userPreferences, setUserPreferences })
-	const store = useSync({ uri: getUri, assets, users })
+	// 管理者が、他のアカウントとして閲覧している間は、管理者の接続（カーソル・名前）を、ボードの上に、出さない（null＝現在地を、送らない）
+	const viewOnly = useViewOnly()
+	const store = useSync({ uri: getUri, assets, users, ...(viewOnly ? { getUserPresence: () => null } : {}) })
 
 	// 同期がつながった（または失敗した）ことを、1回だけ知らせる
 	const notified = useRef(false)

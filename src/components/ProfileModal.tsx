@@ -6,6 +6,7 @@ import { AppDialog } from '../lib/appDialog'
 import { hedged } from '../lib/hedged'
 import { uploadImageToImgbb } from '../lib/imgbb'
 import { refreshUser, useUser } from '../lib/users'
+import { useViewOnly } from '../lib/viewAs'
 import { Avatar } from './Avatar'
 import { Modal } from './Modal'
 
@@ -18,7 +19,8 @@ type Loaded = { name: string; profileText: string; imageUrl: string; isAdmin: bo
 export function ProfileModal({ userId, startEdit = false, onClose }: { userId: string; startEdit?: boolean; onClose: () => void }) {
 	const { userId: myId } = useAuth()
 	const me = useUser(myId)
-	const canEdit = userId === myId || !!me?.isAdmin
+	const viewOnly = useViewOnly() // 管理者が、他のアカウントとして閲覧している間は、プロフィールも、編集できない
+	const canEdit = !viewOnly && (userId === myId || !!me?.isAdmin)
 
 	const [data, setData] = useState<Loaded | null>(null)
 	const [loadError, setLoadError] = useState(false)

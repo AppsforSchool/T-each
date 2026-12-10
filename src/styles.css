@@ -1458,3 +1458,42 @@ body.no-scroll {
 	font-size: 0.72rem;
 	text-align: center;
 }
+
+/* ---- 管理者が、他のアカウントとして閲覧しているときの帯（高校見学と同じ考え方） ---- */
+.view-as-banner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6rem;
+	padding: 0.4rem 1rem;
+	background: #fff3cd;
+	color: #664d03;
+	border-bottom: 1px solid #ffe69c;
+	font-size: 0.82rem;
+	font-weight: 700;
+}
+.view-as-banner-text {
+	min-width: 0;
+}
+.view-as-banner button {
+	flex-shrink: 0;
+	font-family: inherit;
+	font-weight: 700;
+	font-size: 0.8rem;
+	padding: 0.25rem 0.8rem;
+	color: #664d03;
+	background: #fff;
+	border: 1px solid #ffe69c;
+	border-radius: var(--radius-full);
+	cursor: pointer;
+}
+.view-as-section {
+	margin-top: 1.2rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--border);
+}
+.view-as-note {
+	font-size: 0.75rem !important;
+	color: var(--text-muted);
+	margin-top: 0.5rem;
+}

@@ -7,6 +7,7 @@
 import { doc, updateDoc } from 'firebase/firestore'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useAuth } from '../auth'
+import { useViewOnly } from './viewAs'
 import { db } from '../firebase'
 import { loadUser } from './users'
 
@@ -107,6 +108,7 @@ export function useTourState(): Active | null {
  */
 export function usePageTour(def: TourDef | null, enabled: boolean) {
 	const { userId } = useAuth()
+	const viewOnly = useViewOnly() // 閲覧中は、ツアーを出さない（見た記録も、付けない）
 	const defRef = useRef(def)
 	defRef.current = def
 	const id = def?.id ?? null
@@ -125,7 +127,7 @@ export function usePageTour(def: TourDef | null, enabled: boolean) {
 	}, [id, userId])
 
 	useEffect(() => {
-		if (!enabled || !id || !userId) return
+		if (!enabled || !id || !userId || viewOnly) return
 		let alive = true
 		let timer: ReturnType<typeof setTimeout> | undefined
 		hasSeen(userId, id).then((seen) => {
@@ -137,5 +139,5 @@ export function usePageTour(def: TourDef | null, enabled: boolean) {
 			alive = false
 			clearTimeout(timer)
 		}
-	}, [enabled, id, userId])
+	}, [enabled, id, userId, viewOnly])
 }

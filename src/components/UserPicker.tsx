@@ -6,7 +6,7 @@ import { ProfileTap } from './ProfileTap'
  * ユーザーの一覧（no の小さい順）に、検索欄をつけたもの。モーダルの中で、「依頼する相手」「グループのメンバー」を選ぶときに使う。
  * 各行の右側に、何を出すか（「選ぶ」ボタン、チェックなど）は、action で決める。自分自身は、出さない。
  */
-export function UserPicker({ exceptId, action }: { exceptId: string | null; action: (userId: string) => ReactNode }) {
+export function UserPicker({ exceptId, action }: { exceptId: string | null; action: (userId: string, name: string) => ReactNode }) {
 	const { users, error } = useAllUsers()
 	const [query, setQuery] = useState('')
 	const list = useMemo(() => {
@@ -30,7 +30,7 @@ export function UserPicker({ exceptId, action }: { exceptId: string | null; acti
 							</ProfileTap>
 							{u.profileText && <p className="muted clamp">{u.profileText}</p>}
 						</div>
-						{action(u.id)}
+						{action(u.id, u.name)}
 					</div>
 				))}
 			</div>

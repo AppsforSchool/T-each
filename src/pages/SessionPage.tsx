@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import { useEffectiveUserId, useViewOnly } from '../lib/viewAs'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -21,7 +22,8 @@ import { useUser } from '../lib/users'
 
 export function SessionPage() {
 	const { id } = useParams<{ id: string }>()
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
+	const viewOnly = useViewOnly()
 	const [s, setS] = useState<SessionDoc<Timestamp> | null | 'notfound'>(null)
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState<string | null>(null)
@@ -239,6 +241,15 @@ export function SessionPage() {
 		</section>
 	)
 
+	// 閲覧中（管理者が、他のアカウントとして見ている）は、承認・断る・終了・再開などの操作を、出さない
+	const opsView = viewOnly ? (
+		<section className="card">
+			<p className="muted">閲覧中のため、操作はできません。</p>
+		</section>
+	) : (
+		opsCard
+	)
+
 	// ---- 承認前・拒否・（承認されなかった）終了：通常のページ ----
 	if (!hasWorkspace)
 		return (
@@ -247,7 +258,7 @@ export function SessionPage() {
 				<main className="page">
 					{statusCard}
 					{requestCard}
-					{opsCard}
+					{opsView}
 					<p>
 						<Link to="/">← ホームへ</Link>
 					</p>
@@ -285,12 +296,12 @@ export function SessionPage() {
 						<div className="fs-chat-head">
 							<b>チャット</b>
 							<span className="spacer" />
-							{s.status === 'active' && <CallButton sessionId={id!} />}
+							{s.status === 'active' && !viewOnly && <CallButton sessionId={id!} />}
 							<button className="btn ghost small" onClick={() => setChatOpen(false)}>
 								閉じる
 							</button>
 						</div>
-						<Chat sessionId={id!} myLastRead={userId ? s.lastRead?.[userId] : undefined} canSend={s.status === 'active'} active />
+						<Chat sessionId={id!} myLastRead={userId ? s.lastRead?.[userId] : undefined} canSend={s.status === 'active' && !viewOnly} active />
 					</aside>
 				)}
 
@@ -298,7 +309,7 @@ export function SessionPage() {
 					<div className="fs-pop fs-pop-stack">
 						{statusCard}
 						{requestCard}
-						{opsCard}
+						{opsView}
 						<p className="actions">
 							<button className="btn ghost small" onClick={() => setInfoOpen(false)}>
 								閉じる

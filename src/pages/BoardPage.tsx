@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import { useEffectiveUserId, useViewOnly } from '../lib/viewAs'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -22,7 +23,8 @@ import { useUser } from '../lib/users'
 // 公開ホワイトボードの画面。ボードを画面いっぱいに出す。コメント（チャット）は、右に開閉する。
 export function BoardPage() {
 	const { id } = useParams()
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
+	const viewOnly = useViewOnly()
 	const navigate = useNavigate()
 	const [board, setBoard] = useState<BoardDoc<Timestamp> | null | 'notfound'>(null)
 	const [chatOpen, setChatOpen] = useState(false)
@@ -73,7 +75,7 @@ export function BoardPage() {
 			</>
 		)
 
-	const isOwner = board.ownerId === userId
+	const isOwner = board.ownerId === userId && !viewOnly // 閲覧中は、持ち主のアカウントでも、持ち主の操作（名前の変更・削除・コメントの削除）は、出さない
 	const rename = async () => {
 		const t = await AppDialog.prompt('ボードの名前', board.title, { okText: '変更する' })
 		if (t === null || !t.trim() || t.trim() === board.title) return
@@ -138,7 +140,7 @@ export function BoardPage() {
 								閉じる
 							</button>
 						</div>
-						<Chat sessionId={id!} scope="boards" canSend active onDelete={isOwner ? deleteComment : undefined} />
+						<Chat sessionId={id!} scope="boards" canSend={!viewOnly} active onDelete={isOwner ? deleteComment : undefined} />
 					</aside>
 				)}
 			</div>

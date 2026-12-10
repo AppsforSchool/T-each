@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import { useEffectiveUserId } from './viewAs'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import type { RoomDoc } from '../../shared/types'
@@ -11,7 +12,7 @@ export type RoomRow = { id: string; data: RoomDoc<Timestamp> }
 
 /** 自分に見えるルーム（参加中と、招待中）を、リアルタイムに取得する。 */
 export function useMyRooms(): { rooms: RoomRow[] | null; error: boolean } {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
 	const [rooms, setRooms] = useState<RoomRow[] | null>(null)
 	const [error, setError] = useState(false)
 	useEffect(() => {

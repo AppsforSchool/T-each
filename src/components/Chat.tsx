@@ -10,6 +10,7 @@ import {
 	type Timestamp,
 	updateDoc,
 } from 'firebase/firestore'
+import { useEffectiveUserId, useViewOnly } from '../lib/viewAs'
 import { useEffect, useRef, useState } from 'react'
 import { LIMITS } from '../../shared/limits'
 import type { MessageDoc, SystemKind } from '../../shared/types'
@@ -95,7 +96,8 @@ export function Chat({
 	/** チャットが、画面に見えているか。見えている間だけ、既読にする（ボードのタブを見ている間は、既読にしない） */
 	active?: boolean
 }) {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
+	const viewOnly = useViewOnly()
 	const [msgs, setMsgs] = useState<Msg[] | null>(null)
 	const [text, setText] = useState('')
 	const [sending, setSending] = useState(false)
@@ -145,6 +147,7 @@ export function Chat({
 		const wait = Math.max(0, LIMITS.readMarkIntervalMs - (Date.now() - lastWrite.current))
 		const t = setTimeout(() => {
 			lastWrite.current = Date.now()
+			if (viewOnly) return // 閲覧中は、そのアカウントの既読を、付けない
 			updateDoc(doc(db, parentCollection, sessionId), new FieldPath('lastRead', userId), serverTimestamp()).catch(() => {})
 		}, wait)
 		return () => clearTimeout(t)

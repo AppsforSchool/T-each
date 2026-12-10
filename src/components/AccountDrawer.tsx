@@ -6,6 +6,7 @@ import { AppDialog } from '../lib/appDialog'
 import { replayTour } from '../lib/tour'
 import { useUser } from '../lib/users'
 import { FeedbackListModal } from './FeedbackModals'
+import { ViewAsSection } from './ViewAsParts'
 import { ProfileModal } from './ProfileModal'
 import { UserListModal } from './UserListModal'
 
@@ -110,6 +111,7 @@ export function AccountMenu() {
 								ユーザー一覧
 							</button>
 						)}
+						{me?.isAdmin && <ViewAsSection closeDrawer={() => setOpen(false)} />}
 						{me?.isAdmin && (
 							<button
 								className="drawer-button"

@@ -12,8 +12,18 @@ export class ApiError extends Error {
 	}
 }
 
+// ★ 管理者が、他のアカウントとして閲覧している間（lib/viewAs.tsx が切り替える）は、閲覧のみ。
+//   ボードへの接続（board-token）と、管理者の機能（/api/admin/）以外の窓口は、画面側で、止める
+//   （承認・送信・作成など、利用者の名義で行う操作が、誤って実行されないようにする最後の砦）。
+let viewOnly = false
+export const setApiViewOnly = (v: boolean) => {
+	viewOnly = v
+}
+const VIEW_ONLY_ALLOWED = [/\/board-token$/, /^\/api\/admin\//]
+
 /** ログイン中のユーザーのIDトークンを付けて、Workerを呼ぶ。 */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+	if (viewOnly && !VIEW_ONLY_ALLOWED.some((r) => r.test(path))) throw new ApiError(403, 'view_only', '閲覧中は、操作できません')
 	const user = auth.currentUser
 	if (!user) throw new ApiError(401, 'unauthorized', 'ログインが必要です')
 	const headers = new Headers(init.headers)

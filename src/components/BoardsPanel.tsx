@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { useEffectiveUserId } from '../lib/viewAs'
 import { LIMITS } from '../../shared/limits'
 import { useAuth } from '../auth'
 import { type BoardRow } from '../lib/boards'
@@ -25,7 +26,7 @@ function BoardItem({ row, mine }: { row: BoardRow; mine: boolean }) {
 // 公開ホワイトボードの一覧（ホームの「公開ホワイトボード」タブの中身）。読み込みは、ホームが、先に済ませている。
 // つくった人だけが書ける。ログインしている人は、誰でも見られて、コメントできる。
 export function BoardsPanel({ boards, error }: { boards: BoardRow[] | null; error: boolean }) {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
 	const sorted = [...(boards ?? [])].sort((a, b) => b.data.lastActivityAt.toMillis() - a.data.lastActivityAt.toMillis())
 	const mine = sorted.filter((b) => b.data.ownerId === userId)
 	const others = sorted.filter((b) => b.data.ownerId !== userId)

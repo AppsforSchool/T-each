@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import { useEffectiveUserId, useViewOnly } from '../lib/viewAs'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -26,7 +27,8 @@ export function isSessionUnread(data: SessionDoc<Timestamp>, userId: string | nu
 }
 
 function SessionRow({ row, showResume }: { row: Row; showResume?: boolean }) {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
+	const viewOnly = useViewOnly()
 	const navigate = useNavigate()
 	const { data } = row
 	const partner = useUser(partnerIdOf(data, userId))
@@ -68,7 +70,7 @@ function SessionRow({ row, showResume }: { row: Row; showResume?: boolean }) {
 					<p className="muted">{data.deleteAt.toDate().toLocaleDateString('ja-JP')} に削除されます</p>
 				)}
 			</div>
-			{showResume && data.approvedAt && (
+			{showResume && data.approvedAt && !viewOnly && (
 				<button className="btn small ghost" onClick={resume} disabled={busy}>
 					再開
 				</button>
@@ -93,7 +95,7 @@ function Section({ title, rows, showResume }: { title: ReactNode; rows: Row[]; s
 
 /** 自分が関わるセッションを、リアルタイムに取得する */
 export function useSessions(): { rows: Row[] | null; error: boolean } {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
 	const [rows, setRows] = useState<Row[] | null>(null)
 	const [error, setError] = useState(false)
 
@@ -111,7 +113,7 @@ export function useSessions(): { rows: Row[] | null; error: boolean } {
 
 // 依頼・セッションの一覧。状態ごとに、セクションを分ける（1件もないときは、何も出さない）。
 export function SessionList({ rows }: { rows: Row[] }) {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
 	const needsAction = rows.filter((r) => r.data.status === 'requested' && r.data.tutorId === userId).sort(byCreated)
 	const active = rows.filter((r) => r.data.status === 'active').sort(byActivity)
 	const waiting = rows.filter((r) => r.data.status === 'requested' && r.data.requesterId === userId).sort(byCreated)

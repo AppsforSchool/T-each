@@ -1,6 +1,7 @@
 import type { IRequest } from 'itty-router'
 import type { FsEnv } from './firestore'
 import { fsBatch, fsGet } from './firestore'
+import { isAdminUser } from './admin'
 import { fail } from './http'
 import { signBoardToken, verifyBoardToken } from './boardToken'
 
@@ -54,7 +55,10 @@ export async function issueBoardToken(request: IRequest, env: BoardEnv, who: { u
 	const doc = await fsGet(env, `teach_sessions/${sessionId}`)
 	const s = doc?.data
 	const memberIds = Array.isArray(s?.memberIds) ? (s!.memberIds as string[]) : []
-	if (!doc || !s || !memberIds.includes(who.userId)) return fail(404, 'not_found', 'セッションが見つかりません')
+	if (!doc || !s) return fail(404, 'not_found', 'セッションが見つかりません')
+	// 参加者でなければ、管理者の「閲覧」のときだけ、読み取り専用で、見られる（書き込みはできない。ボードの準備もしない）
+	const viewerOnly = !memberIds.includes(who.userId)
+	if (viewerOnly && !(await isAdminUser(env, who.userId))) return fail(404, 'not_found', 'セッションが見つかりません')
 
 	// active なら書き込み可、承認されたことがある ended なら読み取り専用。それ以外は使えない。
 	let readonly: boolean
@@ -62,7 +66,10 @@ export async function issueBoardToken(request: IRequest, env: BoardEnv, who: { u
 	else if (s.status === 'ended' && s.approvedAt != null) readonly = true
 	else return fail(409, 'board_unavailable', 'このセッションのボードは、いまは使えません')
 
-	if (!s.boardInitialized) {
+	if (viewerOnly) {
+		readonly = true
+		if (!s.boardInitialized) return fail(409, 'board_unavailable', 'このセッションのボードは、まだ作られていません')
+	} else if (!s.boardInitialized) {
 		try {
 			await ensureBoard(env, sessionId, s)
 			await fsBatch(env, [{ type: 'set', path: `teach_sessions/${sessionId}`, data: { boardInitialized: true } }])

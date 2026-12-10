@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useEffectiveUserId, useViewOnly } from '../lib/viewAs'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { useAuth } from '../auth'
@@ -17,7 +18,8 @@ import { HOME_TOUR } from '../lib/tourDefs'
 import { useAllUsers } from '../lib/allUsers'
 
 function InviteItem({ row }: { row: RoomRow }) {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
+	const viewOnly = useViewOnly()
 	const navigate = useNavigate()
 	const host = useUser(row.data.hostId)
 	const title = useRoomTitle(row.data, userId)
@@ -48,6 +50,7 @@ function InviteItem({ row }: { row: RoomRow }) {
 				</p>
 				{error && <p className="error">{error}</p>}
 			</div>
+			{!viewOnly && (
 			<div className="actions">
 				<button className="btn small" disabled={busy} onClick={() => answer(true)}>
 					承認
@@ -56,12 +59,13 @@ function InviteItem({ row }: { row: RoomRow }) {
 					拒否
 				</button>
 			</div>
+			)}
 		</div>
 	)
 }
 
 function RoomItem({ row }: { row: RoomRow }) {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
 	const navigate = useNavigate()
 	const title = useRoomTitle(row.data, userId)
 	const unread = isUnread(row.data, userId)
@@ -101,7 +105,8 @@ const readTab = (): HomeTab => {
 //   グループ：グループ（ルーム）と、届いているグループの招待。
 //   公開ホワイトボード：みんなの公開ホワイトボードと、自分のボードをつくる画面。
 export function Home() {
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
+	const viewOnly = useViewOnly() // 閲覧中は、作成のボタンを出さない
 	const sessions = useSessions()
 	const { rooms, error: roomsError } = useMyRooms()
 	// ★ 3つのタブの中身と、「依頼する」「グループをつくる」で使うユーザー一覧を、ホームを開いた時点で、すべて読んでおく
@@ -163,9 +168,11 @@ export function Home() {
 
 				{tab === 'requests' && (
 					<>
-						<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('request')}>
-							＋ 依頼する
-						</button>
+						{!viewOnly && (
+							<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('request')}>
+								＋ 依頼する
+							</button>
+						)}
 						{sessions.rows && <SessionList rows={sessions.rows} />}
 						{sessions.rows && sessions.rows.length === 0 && (
 							<section className="card">
@@ -177,9 +184,11 @@ export function Home() {
 
 				{tab === 'groups' && (
 					<>
-						<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('group')}>
-							＋ グループをつくる
-						</button>
+						{!viewOnly && (
+							<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('group')}>
+								＋ グループをつくる
+							</button>
+						)}
 						{invites.length > 0 && (
 							<section className="card">
 								<h2>グループの招待が届いています</h2>
@@ -208,9 +217,11 @@ export function Home() {
 
 				{tab === 'boards' && (
 					<>
-						<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('board')}>
-							＋ 公開ホワイトボードをつくる
-						</button>
+						{!viewOnly && (
+							<button className="btn create-btn" data-tour="create-btn" onClick={() => setCreate('board')}>
+								＋ 公開ホワイトボードをつくる
+							</button>
+						)}
 						<BoardsPanel boards={boards.boards} error={boards.error} />
 					</>
 				)}

@@ -5,14 +5,17 @@ import { App } from './App'
 import './styles.css'
 import { AuthProvider } from './auth'
 import { CallProvider } from './lib/CallContext'
+import { ViewAsProvider } from './lib/viewAs'
 
 createRoot(document.getElementById('root')!).render(
 	<StrictMode>
 		<HashRouter>
 			<AuthProvider>
-				<CallProvider>
-					<App />
-				</CallProvider>
+				<ViewAsProvider>
+					<CallProvider>
+						<App />
+					</CallProvider>
+				</ViewAsProvider>
 			</AuthProvider>
 		</HashRouter>
 	</StrictMode>

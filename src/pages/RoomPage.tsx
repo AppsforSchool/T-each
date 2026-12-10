@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import { useEffectiveUserId, useViewOnly } from '../lib/viewAs'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -50,7 +51,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 // ルームの画面。招待された人は、承認するまで、中身（チャット・ボード）を見られない。
 export function RoomPage() {
 	const { id } = useParams()
-	const { userId } = useAuth()
+	const userId = useEffectiveUserId()
+	const viewOnly = useViewOnly()
 	const navigate = useNavigate()
 	const [room, setRoom] = useState<RoomDoc<Timestamp> | null | 'notfound'>(null)
 	const [busy, setBusy] = useState(false)
@@ -125,6 +127,8 @@ export function RoomPage() {
 					</p>
 					<p className="muted">承認すると、これまでのやり取りも含めて、チャットとボードを見られます。</p>
 					{error && <p className="error">{error}</p>}
+					{viewOnly && <p className="muted">閲覧中のため、返事（承認・拒否）はできません。</p>}
+					{!viewOnly && (
 					<p className="actions" style={{ marginTop: 10 }}>
 						<button className="btn" disabled={busy} onClick={() => run(() => respondToInvite(id!, true))}>
 							承認する
@@ -133,6 +137,7 @@ export function RoomPage() {
 							拒否する
 						</button>
 					</p>
+					)}
 				</section>
 			</Shell>
 		)
@@ -197,7 +202,7 @@ export function RoomPage() {
 								閉じる
 							</button>
 						</div>
-						<Chat sessionId={id!} scope="rooms" myLastRead={room.lastRead?.[userId]} canSend active />
+						<Chat sessionId={id!} scope="rooms" myLastRead={room.lastRead?.[userId]} canSend={!viewOnly} active />
 					</aside>
 				)}
 
@@ -221,17 +226,17 @@ export function RoomPage() {
 							<PersonRow key={m} id={m} state="declined" isHost={false} isMe={false} />
 						))}
 						<p className="actions" style={{ marginTop: 10 }}>
-							{partnerDeclined && (
+							{!viewOnly && partnerDeclined && (
 								<button className="btn small" disabled={busy} onClick={() => run(() => startDirectRoom(partnerId!))}>
 									もう一度、招待する
 								</button>
 							)}
-							{room.type === 'group' && isHost && (
+							{!viewOnly && room.type === 'group' && isHost && (
 								<button className="btn ghost small" disabled={busy} onClick={remove}>
 									このグループを削除する
 								</button>
 							)}
-							{room.type === 'group' && !isHost && (
+							{!viewOnly && room.type === 'group' && !isHost && (
 								<button className="btn ghost small" disabled={busy} onClick={leave}>
 									このグループから退出する
 								</button>
