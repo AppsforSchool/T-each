@@ -25,7 +25,7 @@ export function ViewAsBanner() {
 	)
 }
 
-/** アカウント情報のパネルの「アカウントの切り替え（管理者）」欄と、アカウントの選択モーダル。 */
+/** アカウント情報のパネルの「アカウントの切り替え」欄と、アカウントの選択モーダル。 */
 export function ViewAsSection({ closeDrawer }: { closeDrawer: () => void }) {
 	const { userId } = useAuth()
 	const { viewAsUserId, viewAsName, startViewAs, stopViewAs } = useViewAs()
@@ -35,7 +35,7 @@ export function ViewAsSection({ closeDrawer }: { closeDrawer: () => void }) {
 	return (
 		<>
 			<div className="drawer-section view-as-section">
-				<p className="title">アカウントの切り替え（管理者）</p>
+				<p className="title">アカウントの切り替え</p>
 				{viewAsUserId && (
 					<>
 						<p>

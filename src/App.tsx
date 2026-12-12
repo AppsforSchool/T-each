@@ -12,6 +12,7 @@ import { AppDialogHost } from './lib/appDialog'
 import { ProfileViewerHost } from './lib/profileViewer'
 import { hasContinued } from './lib/entry'
 import { useRecordTeachOpened } from './lib/teachOpened'
+import { useNoticeAlerts } from './lib/notices'
 import { TrialBoard } from './pages/TrialBoard'
 import { BoardPage } from './pages/BoardPage'
 import { RoomPage } from './pages/RoomPage'
@@ -25,6 +26,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 /** 記録だけを行う（ログイン済みで、確認が済んだあとにだけ、置く） */
 function Recorder() {
 	useRecordTeachOpened()
+	useNoticeAlerts() // 管理者からのお知らせを、アラートで出す（一度だけ）
 	return null
 }
 

@@ -6,6 +6,7 @@ import { AppDialog } from '../lib/appDialog'
 import { replayTour } from '../lib/tour'
 import { useUser } from '../lib/users'
 import { FeedbackListModal } from './FeedbackModals'
+import { NoticeListModal, NoticeSendModal, SentNoticesModal } from './NoticeModals'
 import { ViewAsSection } from './ViewAsParts'
 import { ProfileModal } from './ProfileModal'
 import { UserListModal } from './UserListModal'
@@ -20,6 +21,9 @@ export function AccountMenu() {
 	const [profile, setProfile] = useState<{ userId: string; edit: boolean } | null>(null)
 	const [listOpen, setListOpen] = useState(false)
 	const [feedbackListOpen, setFeedbackListOpen] = useState(false)
+	const [noticeListOpen, setNoticeListOpen] = useState(false)
+	const [noticeSendOpen, setNoticeSendOpen] = useState(false)
+	const [sentNoticesOpen, setSentNoticesOpen] = useState(false)
 
 	// 管理者：自動処理を、手動で実行する。先に、対象の件数だけを確認して、実行するかを選ぶ
 	const runCleanup = async () => {
@@ -73,6 +77,7 @@ export function AccountMenu() {
 					</span>
 				</div>
 				<div className="drawer-content">
+					{/* ① 誰でも使えるもの */}
 					<div className="drawer-section">
 						<p className="title">現在のユーザー</p>
 						<p>
@@ -100,34 +105,15 @@ export function AccountMenu() {
 						>
 							使い方を見る
 						</button>
-						{me?.isAdmin && (
-							<button
-								className="drawer-button"
-								onClick={() => {
-									setOpen(false)
-									setListOpen(true)
-								}}
-							>
-								ユーザー一覧
-							</button>
-						)}
-						{me?.isAdmin && <ViewAsSection closeDrawer={() => setOpen(false)} />}
-						{me?.isAdmin && (
-							<button
-								className="drawer-button"
-								onClick={() => {
-									setOpen(false)
-									setFeedbackListOpen(true)
-								}}
-							>
-								意見・要望の一覧
-							</button>
-						)}
-						{me?.isAdmin && (
-							<button className="drawer-button" onClick={runCleanup}>
-								自動処理を実行（管理者）
-							</button>
-						)}
+						<button
+							className="drawer-button"
+							onClick={() => {
+								setOpen(false)
+								setNoticeListOpen(true)
+							}}
+						>
+							お知らせ
+						</button>
 						<button
 							className="drawer-button logout"
 							disabled={busy}
@@ -144,8 +130,57 @@ export function AccountMenu() {
 							ログアウト
 						</button>
 					</div>
+
+					{/* ② 管理者だけが使えるもの（下に、区切り線を入れて分ける） */}
+					{me?.isAdmin && (
+						<div className="drawer-section drawer-admin">
+							<button
+								className="drawer-button"
+								onClick={() => {
+									setOpen(false)
+									setListOpen(true)
+								}}
+							>
+								ユーザー一覧
+							</button>
+							<ViewAsSection closeDrawer={() => setOpen(false)} />
+							<button
+								className="drawer-button"
+								onClick={() => {
+									setOpen(false)
+									setFeedbackListOpen(true)
+								}}
+							>
+								意見・要望の一覧
+							</button>
+							<button
+								className="drawer-button"
+								onClick={() => {
+									setOpen(false)
+									setNoticeSendOpen(true)
+								}}
+							>
+								お知らせを送る
+							</button>
+							<button
+								className="drawer-button"
+								onClick={() => {
+									setOpen(false)
+									setSentNoticesOpen(true)
+								}}
+							>
+								送信済みのお知らせ
+							</button>
+							<button className="drawer-button" onClick={runCleanup}>
+								自動処理を実行
+							</button>
+						</div>
+					)}
 				</div>
 			</aside>
+			{noticeListOpen && <NoticeListModal onClose={() => setNoticeListOpen(false)} />}
+			{noticeSendOpen && <NoticeSendModal onClose={() => setNoticeSendOpen(false)} />}
+			{sentNoticesOpen && <SentNoticesModal onClose={() => setSentNoticesOpen(false)} />}
 			{feedbackListOpen && <FeedbackListModal onClose={() => setFeedbackListOpen(false)} />}
 			{listOpen && <UserListModal onClose={() => setListOpen(false)} onOpenProfile={(id) => setProfile({ userId: id, edit: false })} />}
 			{profile && <ProfileModal key={`${profile.userId}-${profile.edit}`} userId={profile.userId} startEdit={profile.edit} onClose={() => setProfile(null)} />}

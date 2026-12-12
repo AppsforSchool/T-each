@@ -6,6 +6,7 @@ import { adminCleanup, runDailyCleanup } from './cron'
 import { listFeedback, submitFeedback } from './feedback'
 import { uploadImage, uploadSessionImage } from './images'
 import { sendMessage } from './messages'
+import { deleteNotice, listNotices, listSentNotices, markNoticesSeen, sendNotice } from './notices'
 import { pushConfig } from './push'
 import { createBoard, deleteBoard, deleteBoardMessage, issueBoardsToken, renameBoard, sendBoardMessage, uploadBoardImage } from './boards'
 import { createRoom, deleteRoom, issueRoomBoardToken, leaveRoom, respondToInvite, sendRoomMessage, uploadRoomImage } from './rooms'
@@ -68,6 +69,11 @@ const router = AutoRouter<IRequest, [env: Env, ctx: ExecutionContext]>({
 	.post('/api/images', authed(uploadImage))
 	.post('/api/admin/cleanup', authed(adminCleanup))
 	.post('/api/admin/feedback', authed(listFeedback))
+	.post('/api/admin/notices', authed(listSentNotices))
+	.post('/api/admin/notices/send', authed(sendNotice))
+	.post('/api/admin/notices/:id/delete', authed(deleteNotice))
+	.post('/api/notices', authed(listNotices))
+	.post('/api/notices/seen', authed(markNoticesSeen))
 	.post('/api/feedback', authed(submitFeedback))
 	.post('/api/boards', authed(createBoard))
 	.post('/api/boards/:id/rename', authed(renameBoard))
