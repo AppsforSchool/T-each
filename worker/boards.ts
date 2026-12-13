@@ -5,6 +5,7 @@ import { deleteBoardData } from './board'
 import { signBoardToken } from './boardToken'
 import type { FsData, FsEnv, FsOp } from './firestore'
 import { fsBatch, fsDelete, fsGet, fsQuery } from './firestore'
+import { isAdminUser } from './admin'
 import { fail } from './http'
 import { imgbbUpload, type ImgEnv, readImageFile } from './images'
 
@@ -29,14 +30,16 @@ function throttle(map: Map<string, number[]>, key: string, max: number, windowMs
 	return false
 }
 
-/** 見られるボードだけを返す。公開なら、ログインしている人なら誰でも。非公開なら、つくった人だけ。 */
-async function getViewableBoard(env: FsEnv, boardId: string, userId: string) {
+/** 見られるボードだけを返す。公開なら、ログインしている人なら誰でも。非公開なら、つくった人だけ（allowAdmin のときは、管理者も） */
+async function getViewableBoard(env: FsEnv, boardId: string, userId: string, allowAdmin = false) {
 	if (!ID_PATTERN.test(boardId)) return null
 	const doc = await fsGet(env, `teach_boards/${boardId}`)
 	if (!doc) return null
-	if (doc.data.visibility !== 'public' && doc.data.ownerId !== userId) return null
+	if (doc.data.visibility !== 'public' && doc.data.ownerId !== userId && !(allowAdmin && (await isAdminUser(env, userId)))) return null
 	return doc
 }
+
+const isMemo = (data: FsData) => data.kind === 'memo'
 
 /** 自分のボードだけを返す（編集・削除用） */
 async function getOwnBoard(env: FsEnv, boardId: string, userId: string) {
@@ -90,7 +93,9 @@ export async function renameBoard(request: IRequest, env: FsEnv, who: { userId: 
 	const body = (await request.json().catch(() => ({}))) as { title?: unknown }
 	const title = cleanTitle(body.title)
 	if (title instanceof Response) return title
-	if (!(await getOwnBoard(env, boardId, who.userId))) return notFound()
+	const own = await getOwnBoard(env, boardId, who.userId)
+	if (!own) return notFound()
+	if (isMemo(own.data)) return fail(409, 'memo_fixed', '「自分のボード」の名前は、変えられません')
 	await fsBatch(env, [{ type: 'set', path: `teach_boards/${boardId}`, data: { title, updatedAt: new Date() } }])
 	return Response.json({ ok: true })
 }
@@ -104,7 +109,8 @@ export async function sendBoardMessage(request: IRequest, env: FsEnv, who: { use
 	if (text.length > LIMITS.chatMessageMaxChars) return fail(400, 'too_long', `コメントは${LIMITS.chatMessageMaxChars}文字までです`)
 	if (throttle(recentMessages, who.userId, LIMITS.chatRateLimit.max, LIMITS.chatRateLimit.windowSeconds * 1000))
 		return fail(429, 'rate_limited', '送信が多すぎます。少し待ってから、もう一度お試しください')
-	if (!(await getViewableBoard(env, boardId, who.userId))) return notFound()
+	const target = await getViewableBoard(env, boardId, who.userId)
+	if (!target || isMemo(target.data)) return notFound() // 「自分のボード」には、コメントは付けられない
 
 	const now = new Date()
 	await fsBatch(env, [
@@ -130,7 +136,7 @@ export async function deleteBoardMessage(request: IRequest, env: FsEnv, who: { u
 /** POST /api/boards/:id/board-token — ボードへの接続用トークン。つくった人は書き込み可、それ以外は、見るだけ（読み取り専用）。 */
 export async function issueBoardsToken(request: IRequest, env: BoardEnv, who: { userId: string }): Promise<Response> {
 	const boardId = String(request.params.id ?? '')
-	const doc = await getViewableBoard(env, boardId, who.userId)
+	const doc = await getViewableBoard(env, boardId, who.userId, true) // 管理者は、「自分のボード」も、読み取り専用で見られる
 	if (!doc) return notFound()
 	const readonly = doc.data.ownerId !== who.userId
 	const exp = Math.floor(Date.now() / 1000) + BOARD_TOKEN_SECONDS
@@ -173,7 +179,9 @@ async function drain(env: FsEnv, boardId: string, collectionId: string, toOps: (
 /** POST /api/boards/:id/delete — ボードを削除する（つくった人だけ）。コメントも消し、画像の削除用URLは、あとで保存先から消すために残す。 */
 export async function deleteBoard(request: IRequest, env: BoardEnv, who: { userId: string }): Promise<Response> {
 	const boardId = String(request.params.id ?? '')
-	if (!(await getOwnBoard(env, boardId, who.userId))) return notFound()
+	const own = await getOwnBoard(env, boardId, who.userId)
+	if (!own) return notFound()
+	if (isMemo(own.data)) return fail(409, 'memo_fixed', '「自分のボード」は、削除できません')
 	await drain(env, boardId, 'messages', (id) => [{ type: 'delete', path: `teach_boards/${boardId}/messages/${id}` }])
 	const now = new Date()
 	await drain(env, boardId, 'images', (id, data) => [
@@ -187,4 +195,59 @@ export async function deleteBoard(request: IRequest, env: BoardEnv, who: { userI
 		console.error('deleteBoardData failed', e)
 	}
 	return Response.json({ ok: true })
+}
+
+// ---------------- 自分のボード（メモ） ----------------
+// 1アカウントに1枚。自分だけが書ける。他の人には見えない（管理者は、読み取り専用で見られる）。
+// teach_boards に kind='memo'・visibility='private' で保存する。公開ホワイトボードの一覧（kind='whiteboard'・visibility='public'）には、出ない。
+// ドキュメントIDは、ユーザーIDから決まる（同じ人は、いつも同じID）。2か所から同時に開いても、2枚にはならない。
+
+const MEMO_TITLE = '自分のボード'
+
+async function memoIdFor(userId: string): Promise<string> {
+	const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`teach-memo:${userId}`))
+	const h = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
+	return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}` // UUIDと同じ形（36文字）
+}
+
+/** POST /api/memo — 自分のボードのIDを返す。まだなければ、つくる（何度呼んでも、同じ結果）。 */
+export async function getOwnMemo(_request: IRequest, env: FsEnv, who: { userId: string }): Promise<Response> {
+	const boardId = await memoIdFor(who.userId)
+	if (!(await fsGet(env, `teach_boards/${boardId}`))) {
+		const now = new Date()
+		try {
+			await fsBatch(env, [
+				{
+					type: 'create',
+					path: `teach_boards/${boardId}`,
+					data: {
+						kind: 'memo',
+						visibility: 'private',
+						title: MEMO_TITLE,
+						ownerId: who.userId,
+						createdAt: now,
+						updatedAt: now,
+						lastActivityAt: now,
+						lastMessageAt: null,
+						lastMessageBy: null,
+					},
+				},
+			])
+		} catch (e) {
+			// 同時に、別の窓口でつくられた場合は、そのまま使う
+			if (!(await fsGet(env, `teach_boards/${boardId}`))) throw e
+		}
+	}
+	return Response.json({ boardId })
+}
+
+/** POST /api/admin/memo — 管理者が、指定した人の「自分のボード」のIDを知る（{ userId }）。つくりはしない（読み取り専用で見るため）。 */
+export async function getMemoForAdmin(request: IRequest, env: FsEnv, who: { userId: string }): Promise<Response> {
+	if (!(await isAdminUser(env, who.userId))) return fail(403, 'forbidden', '管理者だけが、見られます')
+	const body = (await request.json().catch(() => ({}))) as { userId?: unknown }
+	const target = typeof body.userId === 'string' ? body.userId : ''
+	if (!target) return fail(400, 'bad_request', 'ユーザーを指定してください')
+	const boardId = await memoIdFor(target)
+	if (!(await fsGet(env, `teach_boards/${boardId}`))) return fail(404, 'not_found', 'この人は、まだ「自分のボード」を開いていません')
+	return Response.json({ boardId })
 }

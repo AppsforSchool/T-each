@@ -8,7 +8,7 @@ import { uploadImage, uploadSessionImage } from './images'
 import { sendMessage } from './messages'
 import { deleteNotice, listNotices, listSentNotices, markNoticesSeen, sendNotice } from './notices'
 import { pushConfig } from './push'
-import { createBoard, deleteBoard, deleteBoardMessage, issueBoardsToken, renameBoard, sendBoardMessage, uploadBoardImage } from './boards'
+import { createBoard, deleteBoard, getMemoForAdmin, getOwnMemo, deleteBoardMessage, issueBoardsToken, renameBoard, sendBoardMessage, uploadBoardImage } from './boards'
 import { createRoom, deleteRoom, issueRoomBoardToken, leaveRoom, respondToInvite, sendRoomMessage, uploadRoomImage } from './rooms'
 import { createSession } from './sessions'
 import { sessionAction } from './transitions'
@@ -75,6 +75,8 @@ const router = AutoRouter<IRequest, [env: Env, ctx: ExecutionContext]>({
 	.post('/api/notices', authed(listNotices))
 	.post('/api/notices/seen', authed(markNoticesSeen))
 	.post('/api/feedback', authed(submitFeedback))
+	.post('/api/memo', authed(getOwnMemo))
+	.post('/api/admin/memo', authed(getMemoForAdmin))
 	.post('/api/boards', authed(createBoard))
 	.post('/api/boards/:id/rename', authed(renameBoard))
 	.post('/api/boards/:id/messages', authed(sendBoardMessage))

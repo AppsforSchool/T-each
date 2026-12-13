@@ -29,6 +29,8 @@ export function Workspace({ sessionId, s }: { sessionId: string; s: SessionDoc<T
 	const role = s.requesterId === userId ? 'requester' : 'tutor'
 
 	const myRead = userId ? s.lastRead?.[userId] : undefined
+	const peerId = s.memberIds.find((m) => m !== userId)
+	const peerRead = peerId ? s.lastRead?.[peerId] : undefined // 相手の既読時刻（自分のメッセージの「既読」に使う）
 	const unread =
 		!!s.lastMessageBy &&
 		s.lastMessageBy !== userId &&
@@ -36,7 +38,7 @@ export function Workspace({ sessionId, s }: { sessionId: string; s: SessionDoc<T
 		(!myRead || s.lastMessageAt.toMillis() > myRead.toMillis())
 
 	const chat = (active: boolean) => (
-		<Chat sessionId={sessionId} myLastRead={myRead} canSend={s.status === 'active'} active={active} />
+		<Chat sessionId={sessionId} myLastRead={myRead} peerLastRead={peerRead} canSend={s.status === 'active'} active={active} />
 	)
 
 	if (wide) {

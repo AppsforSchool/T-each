@@ -106,6 +106,7 @@ const readTab = (): HomeTab => {
 //   公開ホワイトボード：みんなの公開ホワイトボードと、自分のボードをつくる画面。
 export function Home() {
 	const userId = useEffectiveUserId()
+	const navigate = useNavigate()
 	const viewOnly = useViewOnly() // 閲覧中は、作成のボタンを出さない
 	const sessions = useSessions()
 	const { rooms, error: roomsError } = useMyRooms()
@@ -146,6 +147,19 @@ export function Home() {
 		<>
 			<Header />
 			<main className="page">
+				{/* 自分のボード（1人に1枚・自分だけが見られる）。3つのタブの、上 */}
+				<section className="card">
+					<div className="user-row clickable" onClick={() => navigate('/memo')}>
+						<div className="user-row-text" style={{ flex: 1 }}>
+							<p>
+								<b>自分のボード</b>
+							</p>
+							<p className="muted">あなただけが見られる、自由に使えるボードです</p>
+						</div>
+						<span className="muted">開く ›</span>
+					</div>
+				</section>
+
 				<SegmentedTabs
 					tourId="home-tabs"
 					items={[

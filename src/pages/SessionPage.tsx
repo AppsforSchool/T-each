@@ -97,6 +97,8 @@ export function SessionPage() {
 	const isRequester = s.requesterId === userId
 	const name = partner?.name ?? '…'
 	const myRead = userId ? s.lastRead?.[userId] : undefined
+	const peerId = s.memberIds.find((m) => m !== userId)
+	const peerRead = peerId ? s.lastRead?.[peerId] : undefined // 相手の既読時刻（自分のメッセージの「既読」に使う）
 	const unread = !!s.lastMessageBy && s.lastMessageBy !== userId && !!s.lastMessageAt && (!myRead || s.lastMessageAt.toMillis() > myRead.toMillis())
 
 	const statusCard = (
@@ -301,7 +303,7 @@ export function SessionPage() {
 								閉じる
 							</button>
 						</div>
-						<Chat sessionId={id!} myLastRead={userId ? s.lastRead?.[userId] : undefined} canSend={s.status === 'active' && !viewOnly} active />
+						<Chat sessionId={id!} myLastRead={userId ? s.lastRead?.[userId] : undefined} peerLastRead={peerRead} canSend={s.status === 'active' && !viewOnly} active />
 					</aside>
 				)}
 

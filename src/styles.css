@@ -424,6 +424,9 @@ textarea.input {
 	font-size: 0.68rem;
 	color: var(--text-muted);
 }
+.chat-read {
+	margin-right: 0.4em;
+}
 .chat-system {
 	align-self: center;
 	text-align: center;

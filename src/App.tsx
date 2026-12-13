@@ -15,6 +15,7 @@ import { useRecordTeachOpened } from './lib/teachOpened'
 import { useNoticeAlerts } from './lib/notices'
 import { TrialBoard } from './pages/TrialBoard'
 import { BoardPage } from './pages/BoardPage'
+import { MemoPage } from './pages/MemoPage'
 import { RoomPage } from './pages/RoomPage'
 import { SessionPage } from './pages/SessionPage'
 
@@ -74,6 +75,7 @@ export function App() {
 		<Routes>
 			<Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
 			<Route path="/s/:id" element={<RequireAuth><SessionPage /></RequireAuth>} />
+			<Route path="/memo" element={<RequireAuth><MemoPage /></RequireAuth>} />
 			<Route path="/b/:id" element={<RequireAuth><BoardPage /></RequireAuth>} />
 			<Route path="/r/:id" element={<RequireAuth><RoomPage /></RequireAuth>} />
 			<Route path="*" element={<Navigate to="/" replace />} />

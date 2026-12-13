@@ -49,7 +49,7 @@ function SystemNote({ m }: { m: MessageDoc<Timestamp> }) {
 	)
 }
 
-function Bubble({ m, mine, onDelete }: { m: MessageDoc<Timestamp>; mine: boolean; onDelete?: () => void }) {
+function Bubble({ m, mine, read, onDelete }: { m: MessageDoc<Timestamp>; mine: boolean; read: boolean; onDelete?: () => void }) {
 	const sender = useUser(mine ? null : m.senderId)
 	const time = m.createdAt.toDate().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
 	return (
@@ -62,6 +62,7 @@ function Bubble({ m, mine, onDelete }: { m: MessageDoc<Timestamp>; mine: boolean
 				)}
 				<div className="chat-bubble">{m.text}</div>
 				<span className="chat-time">
+					{mine && read && <span className="chat-read">既読</span>}
 					{time}
 					{onDelete && (
 						<button className="link-btn" onClick={onDelete}>
@@ -81,6 +82,7 @@ function Bubble({ m, mine, onDelete }: { m: MessageDoc<Timestamp>; mine: boolean
 export function Chat({
 	sessionId,
 	myLastRead,
+	peerLastRead,
 	canSend,
 	active = true,
 	scope = 'sessions',
@@ -89,6 +91,8 @@ export function Chat({
 	/** セッションのID（scope が 'rooms' のときは、ルームのID） */
 	sessionId: string
 	myLastRead?: Timestamp | undefined
+	/** 相手（1対1のセッションの、もう一人）の既読時刻。指定すると、自分のメッセージに「既読」を出す */
+	peerLastRead?: Timestamp | undefined
 	canSend: boolean
 	scope?: 'sessions' | 'rooms' | 'boards'
 	/** 指定すると、各メッセージに「削除」を出す（公開ホワイトボードの、つくった人が、コメントを削除するため） */
@@ -181,7 +185,7 @@ export function Chat({
 					data.type === 'system' ? (
 						<SystemNote key={id} m={data} />
 					) : (
-						<Bubble key={id} m={data} mine={data.senderId === userId} onDelete={onDelete ? () => onDelete(id) : undefined} />
+						<Bubble key={id} m={data} mine={data.senderId === userId} read={!!peerLastRead && peerLastRead.toMillis() >= data.createdAt.toMillis()} onDelete={onDelete ? () => onDelete(id) : undefined} />
 					)
 				)}
 			</div>
