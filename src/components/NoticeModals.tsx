@@ -4,6 +4,7 @@ import type { NoticeItem, NoticeListResult, SentNoticeItem } from '../../shared/
 import { ApiError, apiFetch } from '../api'
 import { useAllUsers } from '../lib/allUsers'
 import { AppDialog } from '../lib/appDialog'
+import { showNotice } from '../lib/notices'
 import { reloadLatest } from '../lib/reload'
 import { Modal } from './Modal'
 import { UserPicker } from './UserPicker'
@@ -24,12 +25,24 @@ function NoticeRow({ item, extra }: { item: NoticeItem; extra?: React.ReactNode 
 				<span className="muted feedback-time">{fmt(item.createdAt)}</span>
 			</div>
 			<p className="pre feedback-text">{item.text}</p>
-			{item.updateButton && (
-				<button className="btn small" onClick={() => void reloadLatest()}>
-					最新バージョンに更新
-				</button>
-			)}
 			{extra}
+		</div>
+	)
+}
+
+/** 一覧の1行。件名と日時だけを出す。押すと、お知らせのアラートを、もう一度出す。 */
+function NoticeListRow({ item }: { item: NoticeItem }) {
+	const open = async () => {
+		if (await showNotice(item)) await reloadLatest()
+	}
+	return (
+		<div className="user-row clickable" role="button" tabIndex={0} onClick={open} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open()}>
+			<div className="user-row-text" style={{ flex: 1 }}>
+				<p>
+					<b className="notice-title">{item.title || 'お知らせ'}</b>
+				</p>
+				<p className="muted">{fmt(item.createdAt)}</p>
+			</div>
 		</div>
 	)
 }
@@ -51,7 +64,7 @@ export function NoticeListModal({ onClose }: { onClose: () => void }) {
 				{error && <p className="error">{error}</p>}
 				{!error && items === null && <p className="muted">読み込み中…</p>}
 				{items && items.length === 0 && <p className="muted">お知らせは、まだありません。</p>}
-				{items?.map((n) => <NoticeRow key={n.id} item={n} />)}
+				{items?.map((n) => <NoticeListRow key={n.id} item={n} />)}
 			</div>
 		</Modal>
 	)

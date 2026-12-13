@@ -3,6 +3,7 @@ import { LIMITS } from '../../shared/limits'
 import type { NoticeListResult } from '../../shared/types'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth'
+import type { NoticeItem } from '../../shared/types'
 import { AppDialog } from './appDialog'
 import { reloadLatest } from './reload'
 
@@ -12,6 +13,15 @@ import { reloadLatest } from './reload'
 //   管理者が「他のアカウントとして閲覧」している間は、api.ts が通信を止めるので、何も出ず、何も記録されない。
 
 let running = false
+
+/** お知らせを、アラートで出す（自動表示と、履歴から開き直すときの、共通の見た目）。「最新バージョンに更新」が押されたら true */
+export async function showNotice(n: NoticeItem): Promise<boolean> {
+	const title = n.title || 'お知らせ'
+	// 「最新バージョンに更新」ボタンつきのお知らせは、確認の形（更新する／閉じる）で出す
+	if (n.updateButton) return AppDialog.confirm(n.text, { title, okText: '最新バージョンに更新', cancelText: '閉じる' })
+	await AppDialog.alert(n.text, { title, okText: '閉じる' })
+	return false
+}
 
 async function checkNotices(): Promise<void> {
 	if (running) return
@@ -23,9 +33,7 @@ async function checkNotices(): Promise<void> {
 			.sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1)) // 古い順に出す
 			.slice(-LIMITS.noticeAlertMax) // 多いときは、新しい方だけ（古い分は、履歴で見られる）
 		for (const n of unseen) {
-			// 「最新バージョンに更新」ボタンつきのお知らせは、確認の形（更新する／閉じる）で出す
-			const update = n.updateButton ? await AppDialog.confirm(n.text, { title: n.title || 'お知らせ', okText: '最新バージョンに更新', cancelText: '閉じる' }) : false
-			if (!n.updateButton) await AppDialog.alert(n.text, { title: n.title || 'お知らせ', okText: '閉じる' })
+			const update = await showNotice(n)
 			// 「見た」の記録は、更新（開き直し）の前に済ませる
 			await apiFetch('/api/notices/seen', {
 				method: 'POST',
