@@ -165,7 +165,8 @@ export function Home() {
 					items={[
 						{ id: 'requests', label: '依頼', badge: requestsBadge },
 						{ id: 'groups', label: 'グループ', badge: groupsBadge },
-						{ id: 'boards', label: '公開ホワイトボード' },
+						// 「\u200b」は、狭い画面で「公開」と「ホワイトボード」の間で折り返せるようにする、見えない区切り（U+200B）
+						{ id: 'boards', label: '公開\u200bホワイトボード' },
 					]}
 					active={tab}
 					onChange={setTab}

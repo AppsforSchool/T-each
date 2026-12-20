@@ -200,3 +200,6 @@ export type NoticeListResult = { items: NoticeItem[]; seenAt: string | null }
 
 /** 管理者が見る、送信済みのお知らせ。audience が 'all' なら全員、'some' なら targetIds の人だけ */
 export type SentNoticeItem = NoticeItem & { audience: 'all' | 'some'; targetIds: string[]; createdBy: string }
+
+/** 管理者用：利用者ごとの「ここまで見た」日時。{ ユーザーID: ISO形式の日時 }。記録のない人は、含まれない */
+export type NoticeSeenMap = Record<string, string>

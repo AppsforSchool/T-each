@@ -9,6 +9,7 @@
 		"build": "vite build",
 		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
 		"deploy:worker": "wrangler deploy",
+		"deploy:staging": "wrangler deploy -c wrangler.staging.toml",
 		"make-dev-vars": "node scripts/make-dev-vars.mjs"
 	},
 	"dependencies": {
