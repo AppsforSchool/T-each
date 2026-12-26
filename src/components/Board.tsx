@@ -7,6 +7,7 @@ import {
 	createUserId,
 	DefaultPageMenu,
 	type Editor,
+	PageRecordType,
 	type TLAssetStore,
 	type TLComponents,
 	type TLUserPreferences,
@@ -121,6 +122,37 @@ function savePrefs(prefs: TLUserPreferences) {
 	}
 }
 
+// ★ 最後に開いていたページの記憶（この端末のこのブラウザだけ）。
+//   ボードごと（種類＋ボードのID）に、最後に開いていたページのIDを、localStorage の1つのキーにまとめて保存する。
+//   ボードを開いたとき、そのページがまだあれば、そのページを開く。なくなっていれば、何もしない（最初のページのまま）。
+//   記憶は、新しく使ったボードから最大200件まで残し、古いものから消える。
+const LAST_PAGE_KEY = 'teach_tldraw_last_page_v1'
+const LAST_PAGE_MAX = 200
+
+function readLastPages(): Record<string, string> {
+	try {
+		const raw = JSON.parse(localStorage.getItem(LAST_PAGE_KEY) ?? 'null') as unknown
+		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+		const out: Record<string, string> = {}
+		for (const [k, v] of Object.entries(raw)) if (typeof v === 'string') out[k] = v
+		return out
+	} catch {
+		return {}
+	}
+}
+
+function saveLastPage(boardKey: string, pageId: string) {
+	try {
+		const map = readLastPages()
+		delete map[boardKey] // 入れ直して、「新しく使った順」にする
+		map[boardKey] = pageId
+		const entries = Object.entries(map)
+		localStorage.setItem(LAST_PAGE_KEY, JSON.stringify(Object.fromEntries(entries.slice(-LAST_PAGE_MAX))))
+	} catch {
+		// 保存領域が使えない端末では、記憶できない
+	}
+}
+
 // ★ ページメニューの「一覧の高さ」の問題への対策（tldraw 5.5.2）
 //   tldrawは、一覧と「新しいページ」ボタンの間の線をドラッグして決めた高さを、ブラウザ（localStorage の tldraw_page_menu_list_height）に保存する。
 //   保存された高さより、ページが増えると、新しいページが一覧の下に隠れる（スクロールバーも見えない）。保存は、同じサイトのすべてのボードで共通。
@@ -231,8 +263,29 @@ function BoardInner({
 	// 編集があったら、最終更新時刻を書く（読み取り専用のときは、書かない）
 	const lastWrite = useRef(0)
 	const onMount = useCallback(
-		(editor: Editor) =>
-			editor.store.listen(
+		(editor: Editor) => {
+			// 最後に開いていたページを、復元する（なくなっていれば、最初のページのまま）。そのあと、ページが切り替わるたびに、記憶する
+			const boardKey = `${scope}:${sessionId}`
+			const savedPage = readLastPages()[boardKey]
+			if (savedPage && PageRecordType.isId(savedPage) && savedPage !== editor.getCurrentPageId() && editor.getPage(savedPage)) {
+				editor.setCurrentPage(savedPage)
+			}
+			// 開いたときの表示の大きさ：「コンテンツにもどる」ボタンと同じ（ページ内の図形が、すべて収まる大きさ。拡大は100%まで）。図形がなければ、そのまま
+			const contentBounds = editor.getCurrentPageBounds()
+			if (contentBounds) editor.zoomToBounds(contentBounds, { targetZoom: Math.min(1, editor.getZoomLevel()), immediate: true })
+
+			let lastPageId: string = editor.getCurrentPageId()
+			const stopPage = editor.store.listen(
+				() => {
+					const id = editor.getCurrentPageId()
+					if (id === lastPageId) return
+					lastPageId = id
+					saveLastPage(boardKey, id)
+				},
+				{ scope: 'session' }
+			)
+
+			const stopActivity = editor.store.listen(
 				() => {
 					if (editor.getIsReadonly()) return
 					const now = Date.now()
@@ -241,7 +294,13 @@ function BoardInner({
 					updateDoc(doc(db, scope === 'rooms' ? 'teach_rooms' : scope === 'boards' ? 'teach_boards' : 'teach_sessions', sessionId), { lastActivityAt: serverTimestamp() }).catch(() => {})
 				},
 				{ source: 'user', scope: 'document' }
-			),
+			)
+
+			return () => {
+				stopPage()
+				stopActivity()
+			}
+		},
 		[sessionId, scope]
 	)
 
